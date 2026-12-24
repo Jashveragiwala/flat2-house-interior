@@ -4,11 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flat 2 — 3D &amp; 360° Interior Model (83.71 sq.m)</title>
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div id="canvas-wrap">
     <canvas id="scene"></canvas>
+    <svg id="plan-svg" aria-hidden="true"></svg>
+    <div id="plan-dims-layer" aria-hidden="true"></div>
     <div id="labels-layer"></div>
   </div>
 
@@ -23,15 +25,18 @@
     </div>
 
     <div class="top-actions">
-      <button class="chip-btn" id="btn-move-mode" title="Drag any furniture item across the floor to rearrange">&#9995; Move Items</button>
-      <button class="chip-btn" id="btn-walktour" title="Walk continuously through all rooms & toilets">&#9654; Walk Tour</button>
+      <button class="chip-btn" id="btn-move-mode" title="Drag any furniture item across the floor to rearrange">&#9995; Move</button>
+      <button class="chip-btn" id="btn-plan-dims" title="Show furniture sizes & live free-space clearances in Plan view">&#128208; Plan Dims</button>
+      <button class="chip-btn" id="btn-save-layout" title="Save all measurements, positions, deletions & colors to this browser">&#128190; Save</button>
+      <button class="chip-btn" id="btn-archive" title="View & restore deleted items">&#128450; Archive <span class="badge-cnt hidden" id="archive-cnt">0</span></button>
+      <button class="chip-btn" id="btn-walktour" title="Walk continuously through all rooms & toilets">&#9654; Tour</button>
       <button class="chip-btn active" id="btn-daynight" title="Toggle Daylight / Evening">
         <span id="daynight-icon">&#9728;&#65039;</span> <span id="daynight-label">Daylight</span>
       </button>
       <button class="chip-btn active" id="btn-ceiling" title="Show/Hide False Ceilings">Ceiling: ON</button>
       <button class="chip-btn active" id="btn-dims" title="Toggle Room Dimension Labels">Labels: ON</button>
       <button class="chip-btn" id="btn-gallery" title="View Photorealistic Renders">&#128247; Renders</button>
-      <button class="chip-btn" id="btn-snapshot" title="Save Screenshot PNG">&#128190; Snapshot</button>
+      <button class="chip-btn" id="btn-snapshot" title="Download Screenshot PNG">&#128248; PNG</button>
       <button class="chip-btn" id="btn-panel-toggle" title="Toggle Controls Panel">Controls &#9662;</button>
     </div>
   </header>
@@ -202,6 +207,26 @@
     </section>
   </aside>
 
+  <!-- Archive / Deleted Items Modal -->
+  <div class="modal-backdrop hidden" id="archive-modal">
+    <div class="modal glass archive-modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Archived / Deleted Items</h2>
+          <p class="arch-sub">Deleted items stay safely here with their saved size &amp; position. Restore anytime.</p>
+        </div>
+        <button class="chip-btn" id="btn-close-archive">&times; Close</button>
+      </div>
+      <div class="archive-list" id="archive-list"></div>
+      <div class="archive-foot">
+        <span class="arch-note" id="arch-save-status">Auto-saved in this browser</span>
+        <div class="arch-foot-btns">
+          <button class="mini-btn" id="btn-restore-all">↩ Restore All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Photorealistic Renders Modal -->
   <div class="modal-backdrop hidden" id="gallery-modal">
     <div class="modal glass">
@@ -266,9 +291,10 @@
     <div class="fc-foot">
       <button class="mini-btn" id="fc-reset">&#8634; Reset Item</button>
       <button class="mini-btn" id="fc-reset-all" title="Reset entire house furniture layout">Reset All</button>
+      <button class="mini-btn danger-btn" id="fc-delete" title="Move item to Archive (can restore anytime)">&#128465; Delete</button>
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=13"></script>
+  <script type="module" src="./app.js?v=14"></script>
 </body>
 </html>
