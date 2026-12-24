@@ -273,20 +273,78 @@ walkPad.querySelectorAll('button').forEach(btn => {
   btn.addEventListener('pointerleave', () => { keys[key] = false; });
 });
 
-// ---------- Click / Tap Directly on 3D Wardrobes, Mirror, Mandir, Desk, Pantry! ----------
+// ---------- Click / Tap & Drag-to-Move Directly on 3D Furniture! ----------
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
+const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); // Horizontal plane at item height
+const dragOffset = new THREE.Vector3();
+const dragHitPt = new THREE.Vector3();
 let downPos = { x: 0, y: 0 };
+let moveMode = false;
+let draggingFurn = null;
 
-canvas.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
-canvas.addEventListener('pointermove', e => {
+const btnMoveMode = document.getElementById('btn-move-mode');
+btnMoveMode.addEventListener('click', () => {
+  moveMode = !moveMode;
+  btnMoveMode.classList.toggle('active', moveMode);
+  btnMoveMode.innerHTML = moveMode ? '&#9995; Move Mode: ON' : '&#9995; Move Items';
+  canvas.style.cursor = moveMode ? 'move' : 'grab';
+  const pill = document.getElementById('hint-pill');
+  pill.textContent = moveMode
+    ? 'Drag ANY furniture item (TV, Fridge, Bed, Sofa, Wardrobe...) to rearrange!'
+    : 'Orbit mode · Click any item for dimensions & arrows';
+  pill.classList.add('show');
+  clearTimeout(pill._t);
+  pill._t = setTimeout(() => pill.classList.remove('show'), 3200);
+});
+
+canvas.addEventListener('pointerdown', e => {
+  downPos = { x: e.clientX, y: e.clientY };
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObjects(refs.clickTargets, false);
-  canvas.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+  if (moveMode && hits.length && hits[0].object.userData.furnId) {
+    const f = refs.furniture[hits[0].object.userData.furnId];
+    if (f) {
+      selectFurniture(f.id);
+      draggingFurn = f;
+      dragPlane.constant = -f.obj.position.y;
+      if (raycaster.ray.intersectPlane(dragPlane, dragHitPt)) {
+        dragOffset.copy(f.obj.position).sub(dragHitPt);
+      }
+      controls.enabled = false;
+      canvas.style.cursor = 'grabbing';
+    }
+  }
 });
+
+canvas.addEventListener('pointermove', e => {
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  if (draggingFurn) {
+    if (raycaster.ray.intersectPlane(dragPlane, dragHitPt)) {
+      // Keep item within overall Flat 2 footprint (-4.8..6.55 X, -1.7..9.3 Z)
+      const nx = Math.max(-4.85, Math.min(6.55, dragHitPt.x + dragOffset.x));
+      const nz = Math.max(-1.75, Math.min(9.35, dragHitPt.z + dragOffset.z));
+      draggingFurn.obj.position.x = nx;
+      draggingFurn.obj.position.z = nz;
+      updateFurnCard();
+    }
+    return;
+  }
+  const hits = raycaster.intersectObjects(refs.clickTargets, false);
+  canvas.style.cursor = hits.length > 0 ? (moveMode && hits[0].object.userData.furnId ? 'move' : 'pointer') : 'grab';
+});
+
 canvas.addEventListener('pointerup', e => {
+  if (draggingFurn) {
+    draggingFurn = null;
+    controls.enabled = true;
+    canvas.style.cursor = moveMode ? 'move' : 'grab';
+    return;
+  }
   if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return; // Ignore orbit drags!
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -295,10 +353,11 @@ canvas.addEventListener('pointerup', e => {
   if (!hits.length) return;
   const hitObj = hits[0].object;
 
-  // Always select furniture item to show live dimensions + arrow resize controls!
+  // Always select furniture item to show live dimensions + arrow resize/move controls!
   if (hitObj.userData.furnId && refs.furniture[hitObj.userData.furnId]) {
     selectFurniture(hitObj.userData.furnId);
   }
+  if (moveMode) return; // In Move Mode, simple clicks just select without toggling doors!
 
   const act = hitObj.userData.action;
   if (act === 'wardrobe_marvel_L') setWardState('wardMarvel', state.wardMarvel === 1 ? 0 : 1);
@@ -355,6 +414,11 @@ function updateFurnCard() {
   document.getElementById('fc-val-w').textContent = `${Math.round(curW * 1000)} mm`;
   document.getElementById('fc-val-d').textContent = `${Math.round(curD * 1000)} mm`;
   document.getElementById('fc-val-h').textContent = `${Math.round(curH * 1000)} mm`;
+  const dx = f.obj.position.x - f.basePos.x;
+  const dz = f.obj.position.z - f.basePos.z;
+  const deg = Math.round((((f.obj.rotation.y - f.baseRotY) * 180) / Math.PI) % 360);
+  document.getElementById('fc-pos-readout').textContent =
+    `${dx >= 0 ? '+' : ''}${dx.toFixed(2)}m E, ${dz >= 0 ? '+' : ''}${(-dz).toFixed(2)}m N · ${deg}°`;
   if (selectHelper) selectHelper.update();
 }
 
@@ -380,7 +444,42 @@ document.getElementById('fc-reset').addEventListener('click', () => {
   if (!selectedFurnId) return;
   const f = refs.furniture[selectedFurnId];
   f.obj.scale.copy(f.baseScale);
+  f.obj.position.copy(f.basePos);
+  f.obj.rotation.y = f.baseRotY;
   updateFurnCard();
+});
+document.getElementById('fc-reset-all').addEventListener('click', () => {
+  Object.values(refs.furniture).forEach(f => {
+    f.obj.scale.copy(f.baseScale);
+    f.obj.position.copy(f.basePos);
+    f.obj.rotation.y = f.baseRotY;
+  });
+  updateFurnCard();
+});
+
+// 4-Way Nudge Arrows (±100 mm per click!)
+furnCard.querySelectorAll('.fc-mv').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (!selectedFurnId) return;
+    const f = refs.furniture[selectedFurnId];
+    const step = 0.10;
+    const dir = btn.dataset.move;
+    if (dir === 'n') f.obj.position.z = Math.max(-1.75, f.obj.position.z - step);
+    if (dir === 's') f.obj.position.z = Math.min(9.35, f.obj.position.z + step);
+    if (dir === 'w') f.obj.position.x = Math.max(-4.85, f.obj.position.x - step);
+    if (dir === 'e') f.obj.position.x = Math.min(6.55, f.obj.position.x + step);
+    updateFurnCard();
+  });
+});
+
+// Rotate ±90° Buttons
+furnCard.querySelectorAll('.fc-rot').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (!selectedFurnId) return;
+    const f = refs.furniture[selectedFurnId];
+    f.obj.rotation.y += (Number(btn.dataset.rot) * Math.PI) / 180;
+    updateFurnCard();
+  });
 });
 
 furnCard.querySelectorAll('.fc-arrow').forEach(btn => {
@@ -702,9 +801,9 @@ function animate() {
     });
   });
 
-  // Marvel pull-out mirror slides EAST out from West wardrobe!
+  // Marvel pull-out mirror slides locally inside movable mirrorOuter!
   if (refs.mirrorGroup) {
-    const tgtX = state.mirrorOpen ? 1.12 : 0.60;
+    const tgtX = state.mirrorOpen ? 0.54 : 0.0;
     refs.mirrorGroup.position.x += (tgtX - refs.mirrorGroup.position.x) * Math.min(1, dt * 5);
   }
 
@@ -727,7 +826,7 @@ function animate() {
   }
 
   if (refs.pantryGroup) {
-    const tgtZ = state.pantryOpen ? 2.95 : 3.50;
+    const tgtZ = state.pantryOpen ? -0.55 : 0.0;
     refs.pantryGroup.position.z += (tgtZ - refs.pantryGroup.position.z) * Math.min(1, dt * 5);
   }
 
