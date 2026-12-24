@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flat 2 — 3D &amp; 360° Interior Model (83.71 sq.m)</title>
+  <link rel="stylesheet" href="./styles.css?v=4" />
+</head>
+<body>
+  <div id="canvas-wrap">
+    <canvas id="scene"></canvas>
+    <div id="labels-layer"></div>
+  </div>
+
+  <!-- Top bar -->
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>Flat 2 &middot; 3D &amp; 360&deg; Walkthrough</h1>
+        <p class="subtitle">FRD (2) &middot; C.A 83.71 m&sup2; &middot; Click any wardrobe to open &middot; WASD to walk</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="chip-btn" id="btn-walktour" title="Walk continuously through all rooms & toilets">&#9654; Walk Tour</button>
+      <button class="chip-btn active" id="btn-daynight" title="Toggle Daylight / Evening">
+        <span id="daynight-icon">&#9728;&#65039;</span> <span id="daynight-label">Daylight</span>
+      </button>
+      <button class="chip-btn active" id="btn-ceiling" title="Show/Hide False Ceilings">Ceiling: ON</button>
+      <button class="chip-btn active" id="btn-dims" title="Toggle Room Dimension Labels">Labels: ON</button>
+      <button class="chip-btn" id="btn-gallery" title="View Photorealistic Renders">&#128247; Renders</button>
+      <button class="chip-btn" id="btn-snapshot" title="Save Screenshot PNG">&#128190; Snapshot</button>
+      <button class="chip-btn" id="btn-panel-toggle" title="Toggle Controls Panel">Controls &#9662;</button>
+    </div>
+  </header>
+
+  <!-- Subtle Walk Tour status banner -->
+  <div class="tour-banner glass hidden" id="tour-banner">
+    <span id="tour-text">Walk Tour</span>
+    <button class="mini-btn" id="btn-tour-prev">&larr;</button>
+    <button class="mini-btn" id="btn-tour-next">&rarr;</button>
+    <button class="mini-btn" id="btn-tour-stop">Stop</button>
+  </div>
+
+  <!-- Subtle On-screen Walk D-Pad (shown inside rooms) -->
+  <div class="walk-pad glass hidden" id="walk-pad" aria-label="Walk Controls">
+    <button data-dir="f" title="Walk Forward (W)">&#9650;</button>
+    <div class="wp-mid">
+      <button data-dir="l" title="Step Left (A)">&#9664;</button>
+      <button data-dir="b" title="Walk Back (S)">&#9660;</button>
+      <button data-dir="r" title="Step Right (D)">&#9654;</button>
+    </div>
+  </div>
+
+  <!-- Camera Navigation Dock (Bottom) -->
+  <nav class="cam-dock glass" aria-label="Room Views">
+    <button class="cam-btn active" data-view="dollhouse">Dollhouse</button>
+    <button class="cam-btn" data-view="plan">Plan</button>
+    <div class="dock-sep"></div>
+    <button class="cam-btn" data-view="foyer">Entry (2)</button>
+    <button class="cam-btn" data-view="living">Hall &amp; Swing</button>
+    <button class="cam-btn" data-view="dining">Dining &amp; Mandir</button>
+    <button class="cam-btn" data-view="kitchen">Kitchen</button>
+    <div class="dock-sep"></div>
+    <button class="cam-btn" data-view="marvel">Marvel</button>
+    <button class="cam-btn" data-view="parents">Parents</button>
+    <button class="cam-btn" data-view="grandparents">Grandparents</button>
+    <div class="dock-sep"></div>
+    <button class="cam-btn" data-view="gptoilet">GP Toilet</button>
+    <button class="cam-btn" data-view="marveltoilet">Marvel Toilet</button>
+    <button class="cam-btn" data-view="parentstoilet">Parents Toilet</button>
+  </nav>
+
+  <!-- Right Control Drawer -->
+  <aside class="panel glass" id="control-panel">
+    <section class="panel-sec">
+      <h3>Doors, Wardrobes &amp; Storage</h3>
+      <p class="tiny-hint">Click <strong>any door, wardrobe, drawer, or kitchen cabinet</strong> directly in 3D!</p>
+      <div class="toggle-grid">
+        <button class="ctrl-btn" id="tog-w-marvel" data-state="0">
+          <span class="lbl">Marvel Sliding Ward.</span>
+          <span class="val">Closed</span>
+        </button>
+        <button class="ctrl-btn" id="tog-mirror" data-state="0">
+          <span class="lbl">Marvel Pull-Out Mirror</span>
+          <span class="val">Closed</span>
+        </button>
+        <button class="ctrl-btn" id="tog-w-parents" data-state="0">
+          <span class="lbl">Parents Sliding Ward.</span>
+          <span class="val">Closed</span>
+        </button>
+        <button class="ctrl-btn" id="tog-desk" data-state="1">
+          <span class="lbl">Parents Foldable Desk</span>
+          <span class="val">Open</span>
+        </button>
+        <button class="ctrl-btn" id="tog-w-gp" data-state="0">
+          <span class="lbl">GP Sliding Ward.</span>
+          <span class="val">Closed</span>
+        </button>
+        <button class="ctrl-btn" id="tog-temple" data-state="1">
+          <span class="lbl">Mandir Doors</span>
+          <span class="val">Open</span>
+        </button>
+        <button class="ctrl-btn active" id="tog-show-swing" data-state="1">
+          <span class="lbl">2-Seater Swing</span>
+          <span class="val">Shown</span>
+        </button>
+        <button class="ctrl-btn" id="tog-swing" data-state="0">
+          <span class="lbl">Swing Facing</span>
+          <span class="val">TV Area</span>
+        </button>
+        <button class="ctrl-btn" id="tog-dining" data-state="1">
+          <span class="lbl">Dining Table</span>
+          <span class="val">Open</span>
+        </button>
+        <button class="ctrl-btn" id="tog-pantry" data-state="0">
+          <span class="lbl">Standing Pantry</span>
+          <span class="val">Closed</span>
+        </button>
+        <button class="ctrl-btn active" id="tog-room-doors" data-state="1">
+          <span class="lbl">All Room/Bath Doors</span>
+          <span class="val">Open</span>
+        </button>
+        <button class="ctrl-btn" id="tog-all-storage" data-state="0">
+          <span class="lbl">All Storage/Drawers</span>
+          <span class="val">Closed</span>
+        </button>
+        <button class="ctrl-btn" id="tog-drying" data-state="0">
+          <span class="lbl">Hidden Drying</span>
+          <span class="val">Stowed</span>
+        </button>
+        <button class="ctrl-btn active" id="tog-curtains" data-state="1">
+          <span class="lbl">Curtains (4 Win)</span>
+          <span class="val">Open</span>
+        </button>
+        <button class="ctrl-btn active" id="tog-floorpaper" data-state="1">
+          <span class="lbl">Floor Sticker Paper</span>
+          <span class="val">Themed Paper</span>
+        </button>
+        <button class="ctrl-btn active" id="tog-fans" data-state="1">
+          <span class="lbl">Ceiling Fans (5)</span>
+          <span class="val">Running</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="panel-sec">
+      <h3>Colors &amp; Finishes</h3>
+      <div class="color-group">
+        <span class="cg-lbl">Hall &amp; Dining</span>
+        <div class="swatch-row" id="pal-hall"></div>
+      </div>
+      <div class="color-group">
+        <span class="cg-lbl">Kitchen Cabinets</span>
+        <div class="swatch-row" id="pal-kitchen"></div>
+      </div>
+      <div class="color-group">
+        <span class="cg-lbl">Marvel Room</span>
+        <div class="swatch-row" id="pal-marvel"></div>
+      </div>
+      <div class="color-group">
+        <span class="cg-lbl">Parents Room</span>
+        <div class="swatch-row" id="pal-parents"></div>
+      </div>
+      <div class="color-group">
+        <span class="cg-lbl">Grandparents</span>
+        <div class="swatch-row" id="pal-gp"></div>
+      </div>
+      <div class="custom-pickers">
+        <label>Sofa <input type="color" id="pick-sofa" value="#eae2d3" /></label>
+        <label>Walls <input type="color" id="pick-wall" value="#f4f1ea" /></label>
+        <label>Kitchen <input type="color" id="pick-kit" value="#d8ccb9" /></label>
+      </div>
+    </section>
+
+    <section class="panel-sec">
+      <h3>House Lighting Tone (No RGB)</h3>
+      <div class="seg-row" id="house-tone">
+        <button class="seg-btn active" data-tone="warm">Warm 3000K</button>
+        <button class="seg-btn" data-tone="neutral">Neutral 4000K</button>
+        <button class="seg-btn" data-tone="cool">Cool 6000K</button>
+      </div>
+    </section>
+
+    <section class="panel-sec">
+      <h3>Marvel Room RGB Theme</h3>
+      <div class="rgb-row" id="marvel-rgb">
+        <button class="rgb-btn active" data-rgb="ironman" style="--c:#ef4444">Iron Man</button>
+        <button class="rgb-btn" data-rgb="cap" style="--c:#3b82f6">Cap</button>
+        <button class="rgb-btn" data-rgb="panther" style="--c:#a855f7">Panther</button>
+        <button class="rgb-btn" data-rgb="rainbow" style="--c:linear-gradient(90deg,#ef4444,#eab308,#22c55e,#06b6d4,#a855f7)">RGB</button>
+        <button class="rgb-btn" data-rgb="warm" style="--c:#fbbf24">Warm</button>
+      </div>
+    </section>
+
+    <section class="panel-sec spec-box" id="room-spec">
+      <h3 id="spec-title">Dollhouse Overview</h3>
+      <div class="spec-dims" id="spec-dims">83.71 sq.m carpet area &middot; 3 BHK</div>
+      <ul class="spec-list" id="spec-list"></ul>
+    </section>
+  </aside>
+
+  <!-- Photorealistic Renders Modal -->
+  <div class="modal-backdrop hidden" id="gallery-modal">
+    <div class="modal glass">
+      <div class="modal-head">
+        <h2>Photorealistic Interior Renders</h2>
+        <button class="chip-btn" id="btn-close-gallery">&times; Close</button>
+      </div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </div>
+  </div>
+
+  <div class="hint-pill" id="hint-pill">Drag to look 360&deg; &middot; WASD to walk</div>
+
+  <script type="module" src="./app.js?v=11"></script>
+</body>
+</html>

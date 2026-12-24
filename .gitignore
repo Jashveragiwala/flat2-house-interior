@@ -1,0 +1,6 @@
+# Keep personal raw photos/videos & system files out of the hosted repository
+*.mp4
+WhatsApp Image*
+.DS_Store
+node_modules/
+__pycache__/
