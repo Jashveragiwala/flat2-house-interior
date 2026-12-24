@@ -214,6 +214,42 @@
 
   <div class="hint-pill" id="hint-pill">Drag to look 360&deg; &middot; WASD to walk</div>
 
-  <script type="module" src="./app.js?v=11"></script>
+  <!-- Floating Furniture Dimension & Arrow Resize Card -->
+  <div class="furn-card glass hidden" id="furn-card" aria-label="Selected Furniture Dimensions">
+    <div class="fc-head">
+      <div>
+        <div class="fc-room" id="fc-room">ROOM</div>
+        <div class="fc-name" id="fc-name">Select any item</div>
+      </div>
+      <button class="fc-close" id="fc-close" title="Deselect">&times;</button>
+    </div>
+    <div class="fc-summary" id="fc-summary">W 0.00m &times; D 0.00m &times; H 0.00m</div>
+    <div class="fc-note">Overall room size stays fixed &middot; Click arrows to resize item (&plusmn;50 mm)</div>
+    <div class="fc-rows">
+      <div class="fc-row">
+        <span class="fc-lbl">Width</span>
+        <button class="fc-arrow" data-axis="w" data-dir="-1" title="Decrease width">&larr; &minus;</button>
+        <span class="fc-val" id="fc-val-w">0 mm</span>
+        <button class="fc-arrow" data-axis="w" data-dir="1" title="Increase width">+ &rarr;</button>
+      </div>
+      <div class="fc-row">
+        <span class="fc-lbl">Depth</span>
+        <button class="fc-arrow" data-axis="d" data-dir="-1" title="Decrease depth">&larr; &minus;</button>
+        <span class="fc-val" id="fc-val-d">0 mm</span>
+        <button class="fc-arrow" data-axis="d" data-dir="1" title="Increase depth">+ &rarr;</button>
+      </div>
+      <div class="fc-row">
+        <span class="fc-lbl">Height</span>
+        <button class="fc-arrow" data-axis="h" data-dir="-1" title="Decrease height">&darr; &minus;</button>
+        <span class="fc-val" id="fc-val-h">0 mm</span>
+        <button class="fc-arrow" data-axis="h" data-dir="1" title="Increase height">+ &uarr;</button>
+      </div>
+    </div>
+    <div class="fc-foot">
+      <button class="mini-btn" id="fc-reset">&#8634; Reset Size</button>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=12"></script>
 </body>
 </html>
