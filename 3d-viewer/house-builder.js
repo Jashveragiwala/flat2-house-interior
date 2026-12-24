@@ -138,7 +138,8 @@ export function buildHouse() {
       maxScaleZ: maxD ? Math.min(maxScale, maxD / d) : maxScale,
       maxScaleY: maxH ? Math.min(maxScale, maxH / h) : maxScale,
       baseScale: obj.scale.clone(),
-      basePos: obj.position.clone()
+      basePos: obj.position.clone(),
+      baseRotY: obj.rotation.y
     };
     refs.furniture[id] = info;
     obj.traverse(child => {
@@ -393,7 +394,7 @@ export function buildHouse() {
     refs.fans.push({ obj: spinner, axis: 'y', speed: 3.4 });
   }
 
-  function buildAC(x, y, z, rotY = 0, dark = false) {
+  function buildAC(x, y, z, rotY = 0, dark = false, id = null, room = 'Room') {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = rotY;
@@ -402,6 +403,7 @@ export function buildHouse() {
     box(0.92, 0.29, 0.21, mat, 0, 0, 0.105, g);
     box(0.84, 0.035, 0.02, M.blackMetal, 0, -0.11, 0.205, g);
     box(0.08, 0.022, 0.01, new THREE.MeshBasicMaterial({ color: 0x22c55e }), 0.36, -0.02, 0.212, g, false, false);
+    if (id) registerFurniture(id, g, { name: 'Split AC Unit', room, w: 0.92, d: 0.21, h: 0.29, maxW: 1.40, maxD: 0.35, maxH: 0.45 });
   }
 
   function buildStool(x, z, fabricMat, id = null, room = 'Room', name = 'Round Storage Ottoman Stool') {
@@ -790,12 +792,12 @@ export function buildHouse() {
   cyl(0.08, 0.08, 0.48, M.mustard, 0.49, -1.93, 0, 12, swingBody).rotation.x = Math.PI / 2;
   refs.swingPivot = swingPivot;
   refs.swingBody = swingBody;
-  registerFurniture('swing_jhula', swingBody, {
+  registerFurniture('swing_jhula', swingPivot, {
     name: '2-Seater Swivel Swing (Jhula)', room: 'Living–Dining Arch', w: 1.24, d: 0.58, h: 0.52, maxW: 1.60, maxD: 0.85, maxH: 1.25
   });
 
   // Hall AC #1 near East Window (AC #2 MOVED to Dining Area!)
-  buildAC(5.22, 2.48, -0.15, -Math.PI / 2, false);
+  buildAC(5.22, 2.48, -0.15, -Math.PI / 2, false, 'ac_hall', 'Living Hall');
   buildFan(1.60, FC_DROP, -0.25, 0x3b2f26);
   buildFan(4.05, FC_DROP, -0.25, 0x3b2f26);
 
@@ -834,7 +836,7 @@ export function buildHouse() {
   // ---------- 5. RAJASTHANI FOLDABLE DINING (WITH 2ND HALL AC!) ----------
   box(0.04, 2.35, 1.72, M.wallSandstone, 0.02, 1.32, 2.75);
   // 2ND HALL AC MOVED HERE NEAR DINING AREA (above jharokha wall)!
-  buildAC(0.05, 2.45, 2.75, Math.PI / 2, false);
+  buildAC(0.05, 2.45, 2.75, Math.PI / 2, false, 'ac_dining', 'Dining Area');
 
   const pichwaiMat = new THREE.MeshStandardMaterial({ map: tex.pichwaiArt, roughness: 0.4 });
   box(0.05, 0.86, 0.66, M.brass, 0.05, 1.54, 2.75);
@@ -927,26 +929,32 @@ export function buildHouse() {
   box(2.50, 0.62, 0.44, M.kitLoft, 4.60, 2.52, 1.72);
   box(2.42, 0.015, 0.03, M.ledHouseCool, 4.60, 1.45, 1.82);
 
-  // Double-Door Refrigerator Bay MOVED TO FAR EAST END beside window (never blocks kitchen entry!)
-  box(0.66, 1.80, 0.56, M.fridgeCool, 6.21, 0.90, 1.78);
-  [0.55, 0.95, 1.35].forEach(fy => box(0.58, 0.02, 0.46, M.glass, 6.21, fy, 1.80, root, false, false));
-  const fridgePivot = new THREE.Group();
-  fridgePivot.position.set(6.53, 0.90, 2.09);
-  box(0.64, 1.76, 0.04, M.chrome, -0.32, 0, 0, fridgePivot);
-  root.add(fridgePivot);
-  registerStorage('fridge', fridgePivot, 'y', 1.48, 0, 'rot');
+  // Double-Door Refrigerator Group (FULL body + glass shelves + clickable door moves together!)
+  makeFurnGroup('kit_fridge', 6.21, 1.78, 0, {
+    name: 'Double-Door Refrigerator', room: 'Kitchen', w: 0.66, d: 0.60, h: 1.80, maxW: 0.95, maxD: 0.80, maxH: 2.15
+  }, g => {
+    box(0.66, 1.80, 0.56, M.fridgeCool, 0, 0.90, 0, g);
+    [0.55, 0.95, 1.35].forEach(fy => box(0.58, 0.02, 0.46, M.glass, 0, fy, 0.02, g, false, false));
+    const fridgePivot = new THREE.Group();
+    fridgePivot.position.set(0.32, 0.90, 0.31);
+    box(0.64, 1.76, 0.04, M.chrome, -0.32, 0, 0, fridgePivot);
+    g.add(fridgePivot);
+    registerStorage('fridge', fridgePivot, 'y', 1.48, 0, 'rot');
+  });
   box(0.66, 0.96, 0.60, M.kitLoft, 6.21, 2.34, 1.80);
 
   // South Side (starts at X=4.28 so Parents Passage 3.35..4.25 stays WIDE OPEN!)
-  // Standing Chrome Pantry Pull-Out (X=[4.28, 4.56])
+  // Standing Chrome Pantry Pull-Out (outer group movable anywhere, inner group slides out!)
+  const pantryOuter = new THREE.Group();
+  pantryOuter.position.set(4.42, 0, 3.50);
+  root.add(pantryOuter);
   const pantryGroup = new THREE.Group();
-  pantryGroup.position.set(4.42, 0, 3.50);
-  root.add(pantryGroup);
+  pantryOuter.add(pantryGroup);
   box(0.26, 2.08, 0.56, M.chrome, 0, 1.06, 0, pantryGroup);
   box(0.28, 2.12, 0.04, M.kitCab, 0, 1.06, -0.29, pantryGroup);
   for (let i = 0; i < 4; i++) cyl(0.055, 0.055, 0.14, M.hallAccent, 0, 0.32 + i * 0.46, 0, 10, pantryGroup);
   tagClickable(pantryGroup, 'pantry');
-  registerFurniture('kit_pantry', pantryGroup, {
+  registerFurniture('kit_pantry', pantryOuter, {
     name: 'Standing Pantry Pull-Out', room: 'Kitchen', w: 0.28, d: 0.58, h: 2.12, maxW: 0.55, maxD: 0.72, maxH: 2.65
   });
   box(0.28, 0.68, 0.58, M.kitLoft, 4.42, 2.48, 3.50);
@@ -960,15 +968,6 @@ export function buildHouse() {
     box(0.56, 0.42, 0.04, M.blackMetal, 0, 0.98, -0.31, g);
     box(0.56, 0.34, 0.04, M.blackMetal, 0, 1.44, -0.31, g);
     cyl(0.14, 0.13, 0.28, M.charcoal, 0, 1.84, -0.18, 14, g);
-  });
-
-  // Double-Door Refrigerator Group
-  const fridgeGrp = new THREE.Group();
-  fridgeGrp.position.set(6.21, 0, 1.78);
-  root.add(fridgeGrp);
-  // keep fridge meshes registered cleanly on fridgePivot too
-  registerFurniture('kit_fridge', fridgePivot, {
-    name: 'Double-Door Refrigerator', room: 'Kitchen (Far East)', w: 0.66, d: 0.60, h: 1.80, maxW: 0.95, maxD: 0.80, maxH: 2.15
   });
 
   // Sink Counter (X=[5.26, 6.55], right near East window plumbing!)
@@ -1078,19 +1077,21 @@ export function buildHouse() {
     x: 0.28, z: 7.02, rotY: Math.PI / 2, width: 3.16, depth: 0.52,
     doorTex: tex.wardMarvelTex, loftMat: M.marvelWard, trimMat: M.chrome, key: 'marvel'
   });
-  // Pull-Out LED Mirror beside wardrobe (Z=[8.62, 9.22])
+  // Pull-Out LED Mirror beside wardrobe (outer group movable, inner group slides out!)
   box(0.52, 2.18, 0.54, M.walnut, 0.28, 1.09, 8.92);
   for (let i = 0; i < 3; i++) box(0.30, 0.025, 0.44, M.marvelWard, 0.20, 1.05 + i * 0.34, 8.92);
+  const mirrorOuter = new THREE.Group();
+  mirrorOuter.position.set(0.58, 0, 8.92);
+  root.add(mirrorOuter);
   const mirrorGroup = new THREE.Group();
-  mirrorGroup.position.set(0.58, 0, 8.92);
+  mirrorOuter.add(mirrorGroup);
   box(0.05, 2.14, 0.50, M.marvelWard, 0, 1.07, 0, mirrorGroup);
   box(0.055, 1.96, 0.40, M.mirror, 0.005, 1.07, 0, mirrorGroup);
   box(0.058, 2.02, 0.02, M.ledMarvelGold, 0.005, 1.07, -0.20, mirrorGroup);
   box(0.058, 2.02, 0.02, M.ledMarvelGold, 0.005, 1.07, 0.20, mirrorGroup);
   tagClickable(mirrorGroup, 'mirror');
-  root.add(mirrorGroup);
   refs.mirrorGroup = mirrorGroup;
-  registerFurniture('marvel_mirror', mirrorGroup, {
+  registerFurniture('marvel_mirror', mirrorOuter, {
     name: 'Pull-Out LED Dressing Mirror', room: 'Marvel Room', w: 0.50, d: 0.06, h: 2.14, maxW: 0.78, maxD: 0.20, maxH: 2.40
   });
   buildStool(0.84, 8.92, M.charcoal, 'marvel_stool', 'Marvel Room', 'Round Storage Ottoman Stool');
@@ -1125,7 +1126,7 @@ export function buildHouse() {
 
   buildFan(1.60, FC_DROP, 7.35, 0x181a1e);
   // AC moved directly ABOVE South full-wall window for easy exterior ducting!
-  buildAC(1.60, 2.54, 9.30, Math.PI, true);
+  buildAC(1.60, 2.54, 9.30, Math.PI, true, 'ac_marvel', 'Marvel Room');
   const mLight1 = new THREE.PointLight(0xef4444, 3.2, 8.0, 1.2);
   mLight1.position.set(1.60, 2.40, 7.25); root.add(mLight1);
   const mLight2 = new THREE.PointLight(0x38bdf8, 2.6, 7.0, 1.2);
@@ -1185,7 +1186,7 @@ export function buildHouse() {
 
   buildFan(4.95, FC_DROP, 7.35, 0xb48a54);
   // AC moved directly ABOVE South full-wall window for easy exterior ducting!
-  buildAC(4.95, 2.54, 9.30, Math.PI, false);
+  buildAC(4.95, 2.54, 9.30, Math.PI, false, 'ac_parents', "Parents' Master");
   box(2.35, 0.003, 0.04, M.parentsTrim, 5.05, 0.003, 9.02, root, false, true);
 
   // ---------- 9. GRANDPARENTS MASTER (CHAIR REMOVED, FULL-WALL SLIDING WARDROBE WEST!) ----------
@@ -1228,7 +1229,7 @@ export function buildHouse() {
 
   buildFan(-3.16, FC_DROP, 1.35, 0xd8c3a5);
   // AC moved directly ABOVE South full-wall window for easy exterior ducting!
-  buildAC(-3.16, 2.54, 3.50, Math.PI, false);
+  buildAC(-3.16, 2.54, 3.50, Math.PI, false, 'ac_gp', "Grandparents' Master");
 
   // ---------- 10. FALSE CEILINGS ----------
   box(5.30, 0.10, 3.05, M.ceiling, 2.65, FC_DROP + 0.05, -0.175, ceilingGroup, false, true);
