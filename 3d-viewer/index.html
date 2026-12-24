@@ -23,6 +23,7 @@
     </div>
 
     <div class="top-actions">
+      <button class="chip-btn" id="btn-move-mode" title="Drag any furniture item across the floor to rearrange">&#9995; Move Items</button>
       <button class="chip-btn" id="btn-walktour" title="Walk continuously through all rooms & toilets">&#9654; Walk Tour</button>
       <button class="chip-btn active" id="btn-daynight" title="Toggle Daylight / Evening">
         <span id="daynight-icon">&#9728;&#65039;</span> <span id="daynight-label">Daylight</span>
@@ -224,7 +225,8 @@
       <button class="fc-close" id="fc-close" title="Deselect">&times;</button>
     </div>
     <div class="fc-summary" id="fc-summary">W 0.00m &times; D 0.00m &times; H 0.00m</div>
-    <div class="fc-note">Overall room size stays fixed &middot; Click arrows to resize item (&plusmn;50 mm)</div>
+    <div class="fc-note">Overall room size stays fixed &middot; Drag item in 3D or use arrows below</div>
+    <div class="fc-section-lbl">Resize (&plusmn;50 mm)</div>
     <div class="fc-rows">
       <div class="fc-row">
         <span class="fc-lbl">Width</span>
@@ -245,11 +247,28 @@
         <button class="fc-arrow" data-axis="h" data-dir="1" title="Increase height">+ &uarr;</button>
       </div>
     </div>
+    <div class="fc-section-lbl" style="margin-top:9px;">Move &amp; Rotate (&plusmn;100 mm)</div>
+    <div class="fc-move-bar">
+      <div class="fc-dpad">
+        <button class="fc-mv" data-move="n" title="Move North">&#9650;</button>
+        <div class="fc-dpad-mid">
+          <button class="fc-mv" data-move="w" title="Move West">&#9664;</button>
+          <button class="fc-mv" data-move="s" title="Move South">&#9660;</button>
+          <button class="fc-mv" data-move="e" title="Move East">&#9654;</button>
+        </div>
+      </div>
+      <div class="fc-rot-col">
+        <button class="fc-rot" data-rot="-90" title="Rotate 90° Left">&#8634; -90&deg;</button>
+        <button class="fc-rot" data-rot="90" title="Rotate 90° Right">&#8635; +90&deg;</button>
+        <div class="fc-pos-readout" id="fc-pos-readout">0.00m, 0.00m &middot; 0&deg;</div>
+      </div>
+    </div>
     <div class="fc-foot">
-      <button class="mini-btn" id="fc-reset">&#8634; Reset Size</button>
+      <button class="mini-btn" id="fc-reset">&#8634; Reset Item</button>
+      <button class="mini-btn" id="fc-reset-all" title="Reset entire house furniture layout">Reset All</button>
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=12"></script>
+  <script type="module" src="./app.js?v=13"></script>
 </body>
 </html>
