@@ -293,7 +293,14 @@ canvas.addEventListener('pointerup', e => {
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObjects(refs.clickTargets, false);
   if (!hits.length) return;
-  const act = hits[0].object.userData.action;
+  const hitObj = hits[0].object;
+
+  // Always select furniture item to show live dimensions + arrow resize controls!
+  if (hitObj.userData.furnId && refs.furniture[hitObj.userData.furnId]) {
+    selectFurniture(hitObj.userData.furnId);
+  }
+
+  const act = hitObj.userData.action;
   if (act === 'wardrobe_marvel_L') setWardState('wardMarvel', state.wardMarvel === 1 ? 0 : 1);
   else if (act === 'wardrobe_marvel_R') setWardState('wardMarvel', state.wardMarvel === 2 ? 0 : 2);
   else if (act === 'wardrobe_parents_L') setWardState('wardParents', state.wardParents === 1 ? 0 : 1);
@@ -321,6 +328,80 @@ canvas.addEventListener('pointerup', e => {
     state.marvelRgb = next;
     document.querySelectorAll('#marvel-rgb .rgb-btn').forEach(x => x.classList.toggle('active', x.dataset.rgb === next));
   }
+});
+
+// ---------- Selected Furniture Dimension Card & Arrow Resizers (Room Size Fixed!) ----------
+const furnCard = document.getElementById('furn-card');
+let selectedFurnId = null;
+let selectHelper = null;
+
+function fmtFt(m) {
+  const inches = m * 39.3701;
+  const ft = Math.floor(inches / 12);
+  const remIn = Math.round(inches - ft * 12);
+  return remIn === 12 ? `${ft + 1}'0"` : `${ft}'${remIn}"`;
+}
+
+function updateFurnCard() {
+  if (!selectedFurnId || !refs.furniture[selectedFurnId]) return;
+  const f = refs.furniture[selectedFurnId];
+  const curW = f.baseW * (f.obj.scale.x / f.baseScale.x);
+  const curD = f.baseD * (f.obj.scale.z / f.baseScale.z);
+  const curH = f.baseH * (f.obj.scale.y / f.baseScale.y);
+  document.getElementById('fc-room').textContent = f.room;
+  document.getElementById('fc-name').textContent = f.name;
+  document.getElementById('fc-summary').textContent =
+    `${curW.toFixed(2)}m × ${curD.toFixed(2)}m × ${curH.toFixed(2)}m  (${fmtFt(curW)} × ${fmtFt(curD)} × ${fmtFt(curH)})`;
+  document.getElementById('fc-val-w').textContent = `${Math.round(curW * 1000)} mm`;
+  document.getElementById('fc-val-d').textContent = `${Math.round(curD * 1000)} mm`;
+  document.getElementById('fc-val-h').textContent = `${Math.round(curH * 1000)} mm`;
+  if (selectHelper) selectHelper.update();
+}
+
+function selectFurniture(id) {
+  const f = refs.furniture[id];
+  if (!f) return;
+  selectedFurnId = id;
+  if (selectHelper) { scene.remove(selectHelper); selectHelper = null; }
+  selectHelper = new THREE.BoxHelper(f.obj, 0xfbbf24);
+  scene.add(selectHelper);
+  furnCard.classList.remove('hidden');
+  updateFurnCard();
+}
+
+function clearFurnitureSelection() {
+  selectedFurnId = null;
+  if (selectHelper) { scene.remove(selectHelper); selectHelper = null; }
+  furnCard.classList.add('hidden');
+}
+
+document.getElementById('fc-close').addEventListener('click', clearFurnitureSelection);
+document.getElementById('fc-reset').addEventListener('click', () => {
+  if (!selectedFurnId) return;
+  const f = refs.furniture[selectedFurnId];
+  f.obj.scale.copy(f.baseScale);
+  updateFurnCard();
+});
+
+furnCard.querySelectorAll('.fc-arrow').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (!selectedFurnId) return;
+    const f = refs.furniture[selectedFurnId];
+    const axis = btn.dataset.axis; // 'w' -> x, 'd' -> z, 'h' -> y
+    const dir = Number(btn.dataset.dir);
+    const stepM = 0.05; // ±50 mm per click!
+    if (axis === 'w') {
+      const next = Math.max(f.minScale, Math.min(f.maxScaleX, (f.obj.scale.x / f.baseScale.x) + (dir * stepM) / f.baseW));
+      f.obj.scale.x = f.baseScale.x * next;
+    } else if (axis === 'd') {
+      const next = Math.max(f.minScale, Math.min(f.maxScaleZ, (f.obj.scale.z / f.baseScale.z) + (dir * stepM) / f.baseD));
+      f.obj.scale.z = f.baseScale.z * next;
+    } else if (axis === 'h') {
+      const next = Math.max(f.minScale, Math.min(f.maxScaleY, (f.obj.scale.y / f.baseScale.y) + (dir * stepM) / f.baseH));
+      f.obj.scale.y = f.baseScale.y * next;
+    }
+    updateFurnCard();
+  });
 });
 
 // ---------- Wire Buttons & Toggles ----------
@@ -688,6 +769,7 @@ function animate() {
   }
 
   controls.update();
+  if (selectHelper) selectHelper.update();
   renderer.render(scene, camera);
 
   if (state.showLabels && !ROOM_VIEWS[state.view].inside && !state.tourActive) {
@@ -739,6 +821,9 @@ if (params.get('look') === 'ironman') {
 }
 if (params.get('rgb')) {
   state.marvelRgb = params.get('rgb');
+}
+if (params.get('select') && refs.furniture[params.get('select')]) {
+  selectFurniture(params.get('select'));
 }
 
 animate();
