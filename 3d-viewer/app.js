@@ -17,6 +17,7 @@ document.getElementById('btn-close-gallery').addEventListener('click', () => mod
 modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
 document.getElementById('btn-panel-toggle').addEventListener('click', () => {
   document.getElementById('control-panel').classList.toggle('collapsed');
+  planDirty = true;
 });
 
 function showFatalError(title, detail) {
@@ -126,6 +127,7 @@ const state = {
   daylight: true,
   ceilingVisible: false,
   showLabels: true,
+  showPlanDims: false,
   wardMarvel: 0,   // 0 = Closed, 1 = Left Open, 2 = Right Open
   wardParents: 0,
   wardGP: 0,
@@ -170,6 +172,12 @@ function setInsideMode(inside) {
   camera.updateProjectionMatrix();
   walkPad.classList.toggle('hidden', !inside);
   labelsLayer.style.opacity = inside || !state.showLabels ? '0' : '1';
+  if (inside) {
+    planSvg.innerHTML = '';
+    planDimsLayer.innerHTML = '';
+  } else {
+    planDirty = true;
+  }
   if (inside && !state.ceilingVisible) {
     state.ceilingVisible = true;
     ceilingGroup.visible = true;
@@ -191,7 +199,14 @@ function goToView(key) {
     ceilingGroup.visible = false;
     btnCeiling.textContent = 'Ceiling: Cutaway';
     btnCeiling.classList.remove('active');
+    state.showPlanDims = true;
+    btnPlanDims.classList.add('active');
+    btnPlanDims.innerHTML = '&#128208; Plan Dims: ON';
+  } else if (key !== 'plan' && !state.showPlanDims) {
+    planSvg.innerHTML = '';
+    planDimsLayer.innerHTML = '';
   }
+  planDirty = true;
 
   document.getElementById('spec-title').textContent = v.title;
   document.getElementById('spec-dims').textContent = v.dims;
@@ -287,26 +302,46 @@ const btnMoveMode = document.getElementById('btn-move-mode');
 btnMoveMode.addEventListener('click', () => {
   moveMode = !moveMode;
   btnMoveMode.classList.toggle('active', moveMode);
-  btnMoveMode.innerHTML = moveMode ? '&#9995; Move Mode: ON' : '&#9995; Move Items';
+  btnMoveMode.innerHTML = moveMode ? '&#9995; Move: ON' : '&#9995; Move';
   canvas.style.cursor = moveMode ? 'move' : 'grab';
+  showToast(
+    moveMode
+      ? 'Drag ANY furniture item (TV, Fridge, Bed, Sofa, Wardrobe...) to rearrange!'
+      : 'Orbit mode · Click any item for dimensions & arrows',
+    3200
+  );
+});
+
+function showToast(msg, ms = 2600) {
   const pill = document.getElementById('hint-pill');
-  pill.textContent = moveMode
-    ? 'Drag ANY furniture item (TV, Fridge, Bed, Sofa, Wardrobe...) to rearrange!'
-    : 'Orbit mode · Click any item for dimensions & arrows';
+  pill.textContent = msg;
   pill.classList.add('show');
   clearTimeout(pill._t);
-  pill._t = setTimeout(() => pill.classList.remove('show'), 3200);
-});
+  pill._t = setTimeout(() => pill.classList.remove('show'), ms);
+}
+
+function isObjVisible(obj) {
+  let cur = obj;
+  while (cur) {
+    if (!cur.visible) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
+function visibleHits() {
+  return raycaster.intersectObjects(refs.clickTargets, false).filter(h => isObjVisible(h.object));
+}
 
 canvas.addEventListener('pointerdown', e => {
   downPos = { x: e.clientX, y: e.clientY };
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(refs.clickTargets, false);
+  const hits = visibleHits();
   if (moveMode && hits.length && hits[0].object.userData.furnId) {
     const f = refs.furniture[hits[0].object.userData.furnId];
-    if (f) {
+    if (f && !deletedIds.has(f.id)) {
       selectFurniture(f.id);
       draggingFurn = f;
       dragPlane.constant = -f.obj.position.y;
@@ -330,11 +365,12 @@ canvas.addEventListener('pointermove', e => {
       const nz = Math.max(-1.75, Math.min(9.35, dragHitPt.z + dragOffset.z));
       draggingFurn.obj.position.x = nx;
       draggingFurn.obj.position.z = nz;
+      planDirty = true;
       updateFurnCard();
     }
     return;
   }
-  const hits = raycaster.intersectObjects(refs.clickTargets, false);
+  const hits = visibleHits();
   canvas.style.cursor = hits.length > 0 ? (moveMode && hits[0].object.userData.furnId ? 'move' : 'pointer') : 'grab';
 });
 
@@ -343,13 +379,15 @@ canvas.addEventListener('pointerup', e => {
     draggingFurn = null;
     controls.enabled = true;
     canvas.style.cursor = moveMode ? 'move' : 'grab';
+    planDirty = true;
+    scheduleSave();
     return;
   }
   if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return; // Ignore orbit drags!
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(refs.clickTargets, false);
+  const hits = visibleHits();
   if (!hits.length) return;
   const hitObj = hits[0].object;
 
@@ -387,7 +425,514 @@ canvas.addEventListener('pointerup', e => {
     state.marvelRgb = next;
     document.querySelectorAll('#marvel-rgb .rgb-btn').forEach(x => x.classList.toggle('active', x.dataset.rgb === next));
   }
+  scheduleSave();
 });
+
+// ---------- Deleted Items Archive, Persistence & Plan Free-Space Overlay ----------
+const STORAGE_KEY = 'flat2_layout_state_v1';
+const deletedIds = new Set();
+const planSvg = document.getElementById('plan-svg');
+const planDimsLayer = document.getElementById('plan-dims-layer');
+const btnPlanDims = document.getElementById('btn-plan-dims');
+const btnSaveLayout = document.getElementById('btn-save-layout');
+const btnArchive = document.getElementById('btn-archive');
+const archiveCntEl = document.getElementById('archive-cnt');
+const archiveModal = document.getElementById('archive-modal');
+const archiveListEl = document.getElementById('archive-list');
+const archSaveStatus = document.getElementById('arch-save-status');
+const btnRestoreAll = document.getElementById('btn-restore-all');
+let planDirty = true;
+let lastPlanSig = '';
+let saveTimer = null;
+
+function getColorSnapshot() {
+  const m = refs.mats;
+  return {
+    wall: m.wall.color.getHex(),
+    sofa: m.sofaFabric.color.getHex(),
+    hallAccent: m.hallAccent.color.getHex(),
+    hallCab: m.hallCab.color.getHex(),
+    kitCab: m.kitCab.color.getHex(),
+    kitLoft: m.kitLoft.color.getHex(),
+    wallMarvel: m.wallMarvel.color.getHex(),
+    marvelBed: m.marvelBed.color.getHex(),
+    marvelStripe: m.marvelStripe.color.getHex(),
+    marvelWard: m.marvelWard.color.getHex(),
+    parentsAccent: m.parentsAccent.color.getHex(),
+    parentsWard: m.parentsWard.color.getHex(),
+    parentsTrim: m.parentsTrim.color.getHex(),
+    gpAccent: m.gpAccent.color.getHex(),
+    gpWard: m.gpWard.color.getHex()
+  };
+}
+
+function saveLayout(showFeedback = false) {
+  try {
+    const furniture = {};
+    Object.entries(refs.furniture).forEach(([id, f]) => {
+      furniture[id] = {
+        px: Number(f.obj.position.x.toFixed(4)),
+        py: Number(f.obj.position.y.toFixed(4)),
+        pz: Number(f.obj.position.z.toFixed(4)),
+        sx: Number(f.obj.scale.x.toFixed(4)),
+        sy: Number(f.obj.scale.y.toFixed(4)),
+        sz: Number(f.obj.scale.z.toFixed(4)),
+        ry: Number(f.obj.rotation.y.toFixed(4))
+      };
+    });
+    const doors = {};
+    Object.entries(refs.doors).forEach(([k, d]) => { doors[k] = !!d.open; });
+    const storages = {};
+    Object.entries(refs.storages).forEach(([k, s]) => { storages[k] = !!s.open; });
+    const curtains = {};
+    refs.curtains.forEach(c => { curtains[c.key] = !!c.open; });
+    const savedState = {
+      daylight: state.daylight,
+      ceilingVisible: state.ceilingVisible,
+      showLabels: state.showLabels,
+      showPlanDims: state.showPlanDims,
+      wardMarvel: state.wardMarvel,
+      wardParents: state.wardParents,
+      wardGP: state.wardGP,
+      mirrorOpen: state.mirrorOpen,
+      deskOpen: state.deskOpen,
+      templeOpen: state.templeOpen,
+      showSwing: state.showSwing,
+      diningOpen: state.diningOpen,
+      swingToDining: state.swingToDining,
+      pantryOpen: state.pantryOpen,
+      allDoorsOpen: state.allDoorsOpen,
+      allStorageOpen: state.allStorageOpen,
+      fansRunning: state.fansRunning,
+      curtainsOpen: state.curtainsOpen,
+      floorPaperOn: state.floorPaperOn,
+      dryingDown: state.dryingDown,
+      houseTone: state.houseTone,
+      marvelRgb: state.marvelRgb
+    };
+    const payload = {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      furniture,
+      deleted: Array.from(deletedIds),
+      state: savedState,
+      colors: getColorSnapshot(),
+      doors,
+      storages,
+      curtains
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    archSaveStatus.textContent = `Last saved at ${ts} (persists after refresh)`;
+    if (showFeedback) {
+      btnSaveLayout.classList.add('saved-ok');
+      btnSaveLayout.innerHTML = '&#10003; Saved';
+      showToast('All measurements, positions, deletions & colors saved!', 2800);
+      clearTimeout(btnSaveLayout._t);
+      btnSaveLayout._t = setTimeout(() => {
+        btnSaveLayout.classList.remove('saved-ok');
+        btnSaveLayout.innerHTML = '&#128190; Save';
+      }, 1900);
+    }
+  } catch (err) {
+    console.warn('Could not save layout:', err);
+  }
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveLayout(false), 380);
+}
+
+function updateArchiveUI() {
+  const count = deletedIds.size;
+  archiveCntEl.textContent = String(count);
+  archiveCntEl.classList.toggle('hidden', count === 0);
+  btnRestoreAll.style.display = count > 0 ? 'inline-flex' : 'none';
+  archiveListEl.innerHTML = '';
+  if (count === 0) {
+    archiveListEl.innerHTML = '<div class="arch-empty">No deleted items yet. Click any item in 3D and press <strong>Delete</strong> to move it here.</div>';
+    return;
+  }
+  Array.from(deletedIds).forEach(id => {
+    const f = refs.furniture[id];
+    if (!f) return;
+    const curW = f.baseW * (f.obj.scale.x / f.baseScale.x);
+    const curD = f.baseD * (f.obj.scale.z / f.baseScale.z);
+    const curH = f.baseH * (f.obj.scale.y / f.baseScale.y);
+    const row = document.createElement('div');
+    row.className = 'arch-row';
+    row.innerHTML = `
+      <div class="arch-info">
+        <span class="arch-name">${f.name}</span>
+        <span class="arch-meta">${f.room} &middot; ${curW.toFixed(2)}m &times; ${curD.toFixed(2)}m &times; ${curH.toFixed(2)}m</span>
+      </div>
+      <button class="arch-restore" data-restore="${id}">&#8617; Restore</button>
+    `;
+    row.querySelector('.arch-restore').addEventListener('click', () => restoreFurniture(id));
+    archiveListEl.appendChild(row);
+  });
+}
+
+function deleteFurniture(id) {
+  const f = refs.furniture[id];
+  if (!f) return;
+  f.obj.visible = false;
+  deletedIds.add(id);
+  if (selectedFurnId === id) clearFurnitureSelection();
+  updateArchiveUI();
+  planDirty = true;
+  scheduleSave();
+  showToast(`Moved "${f.name}" to Archive · Restore anytime`, 3000);
+}
+
+function restoreFurniture(id) {
+  const f = refs.furniture[id];
+  if (!f) return;
+  deletedIds.delete(id);
+  f.obj.visible = true;
+  if (id === 'swing_jhula' && !state.showSwing) {
+    state.showSwing = true;
+    if (toggleSyncers.showSwing) toggleSyncers.showSwing();
+  }
+  updateArchiveUI();
+  planDirty = true;
+  scheduleSave();
+  showToast(`Restored "${f.name}"`, 2200);
+}
+
+btnSaveLayout.addEventListener('click', () => saveLayout(true));
+btnArchive.addEventListener('click', () => {
+  updateArchiveUI();
+  archiveModal.classList.remove('hidden');
+});
+document.getElementById('btn-close-archive').addEventListener('click', () => archiveModal.classList.add('hidden'));
+archiveModal.addEventListener('click', e => { if (e.target === archiveModal) archiveModal.classList.add('hidden'); });
+btnRestoreAll.addEventListener('click', () => {
+  Array.from(deletedIds).forEach(id => {
+    const f = refs.furniture[id];
+    if (f) f.obj.visible = true;
+  });
+  deletedIds.clear();
+  if (!state.showSwing) {
+    state.showSwing = true;
+    if (toggleSyncers.showSwing) toggleSyncers.showSwing();
+  }
+  updateArchiveUI();
+  planDirty = true;
+  scheduleSave();
+  showToast('All archived items restored!', 2400);
+});
+
+btnPlanDims.addEventListener('click', () => {
+  state.showPlanDims = !state.showPlanDims;
+  btnPlanDims.classList.toggle('active', state.showPlanDims);
+  btnPlanDims.innerHTML = state.showPlanDims ? '&#128208; Plan Dims: ON' : '&#128208; Plan Dims';
+  planDirty = true;
+  if (!state.showPlanDims) {
+    planSvg.innerHTML = '';
+    planDimsLayer.innerHTML = '';
+  }
+  scheduleSave();
+});
+
+// Exact interior wall boundaries for free-space clearance calculation (in meters)
+const ROOM_BOUNDS = [
+  { key: 'living',       name: 'Living Hall',          x1:  0.005, x2:  5.295, z1: -1.695, z2:  1.345 },
+  { key: 'dining',       name: 'Dining Area',          x1:  0.005, x2:  3.195, z1:  1.345, z2:  3.805 },
+  { key: 'kitchen',      name: 'Kitchen',              x1:  3.345, x2:  6.545, z1:  1.495, z2:  3.805 },
+  { key: 'marvel',       name: 'Marvel Room',          x1:  0.005, x2:  3.195, z1:  5.345, z2:  9.325 },
+  { key: 'parents',      name: "Parents' Master",      x1:  3.345, x2:  6.545, z1:  5.345, z2:  9.325 },
+  { key: 'grandparents', name: "Grandparents' Master", x1: -4.825, x2: -1.495, z1: -0.775, z2:  3.515 }
+];
+
+// Push room title labels cleanly to the top/margin edge during Plan view so they never cover furniture
+const PLAN_LABEL_POS = {
+  'LIVING HALL':    [2.65, 2.85, -1.78],
+  'DINING':         [1.60, 2.85,  1.24],
+  'MANDIR':         [0.35, 2.85,  0.55],
+  'KITCHEN':        [4.95, 2.85,  1.42],
+  'MARVEL ROOM':    [1.60, 2.85,  5.24],
+  'PARENTS MASTER': [4.95, 2.85,  5.24],
+  'GRANDPARENTS':   [-3.16, 2.85, -0.88]
+};
+
+const SHORT_NAMES = {
+  foyer_shoe: 'Shoe Cab',
+  tv_unit: 'TV Unit',
+  trophy_tower: 'Trophy',
+  hall_sofa: 'Sofa',
+  coffee_table: 'Table',
+  swing_jhula: 'Swing',
+  mandir: 'Mandir',
+  dining_table: 'Dining',
+  khatlo_0: 'Khatlo',
+  khatlo_1: 'Khatlo',
+  kit_fridge: 'Fridge',
+  kit_pantry: 'Pantry',
+  kit_tower: 'OTG/MW',
+  bed_marvel: 'Bed',
+  wardrobe_marvel: 'Wardrobe',
+  marvel_mirror: 'Mirror',
+  marvel_desk: 'Desk',
+  marvel_chair: 'Chair',
+  marvel_stool: 'Stool',
+  bed_parents: 'Bed',
+  wardrobe_parents: 'Wardrobe',
+  parents_desk: 'Desk',
+  parents_vanity: 'Vanity',
+  parents_stool: 'Stool',
+  bed_gp: 'Bed',
+  wardrobe_gp: 'Wardrobe',
+  gp_vanity: 'Vanity',
+  gp_stool: 'Stool',
+  gp_nightstand_0: 'Side Tbl',
+  gp_nightstand_1: 'Side Tbl',
+  ironman_face: 'Iron Man',
+  ac_hall: 'AC',
+  ac_dining: 'AC',
+  ac_marvel: 'AC',
+  ac_parents: 'AC',
+  ac_gp: 'AC'
+};
+
+const WALL_MOUNT_IDS = new Set(['ac_hall', 'ac_dining', 'ac_marvel', 'ac_parents', 'ac_gp', 'ironman_face']);
+const MINOR_IDS = new Set(['marvel_stool', 'parents_stool', 'gp_stool', 'gp_nightstand_0', 'gp_nightstand_1', 'marvel_chair', 'marvel_mirror']);
+const ANCHOR_GAP_IDS = new Set([
+  'bed_marvel', 'marvel_desk', 'wardrobe_marvel',
+  'bed_parents', 'parents_desk', 'wardrobe_parents', 'parents_vanity',
+  'bed_gp', 'wardrobe_gp', 'gp_vanity',
+  'hall_sofa', 'tv_unit', 'coffee_table', 'dining_table', 'mandir',
+  'kit_fridge', 'kit_tower'
+]);
+
+const _box3 = new THREE.Box3();
+const _pVec = new THREE.Vector3();
+
+function projectToScreen(x, y, z, w, h) {
+  _pVec.set(x, y, z).project(camera);
+  if (_pVec.z > 1) return null;
+  return { x: (_pVec.x * 0.5 + 0.5) * w, y: (-_pVec.y * 0.5 + 0.5) * h };
+}
+
+function getRoomForCenter(cx, cz) {
+  return ROOM_BOUNDS.find(r => cx >= r.x1 - 0.15 && cx <= r.x2 + 0.15 && cz >= r.z1 - 0.15 && cz <= r.z2 + 0.15) || null;
+}
+
+function overlap1D(a1, a2, b1, b2, pad = 0.08) {
+  return Math.min(a2, b2) - Math.max(a1, b1) > pad;
+}
+
+function computeGapForSide(item, room, others, dir) {
+  const b = item.box;
+  if (dir === 'w') {
+    let lim = room.x1;
+    for (const o of others) {
+      if (o.id === item.id || !overlap1D(b.minZ, b.maxZ, o.box.minZ, o.box.maxZ)) continue;
+      if (o.box.maxX <= b.minX + 0.08 && o.box.maxX > lim) lim = o.box.maxX;
+    }
+    const dist = b.minX - lim;
+    return { dir, dist, x1: lim, z1: (b.minZ + b.maxZ) / 2, x2: b.minX, z2: (b.minZ + b.maxZ) / 2 };
+  }
+  if (dir === 'e') {
+    let lim = room.x2;
+    for (const o of others) {
+      if (o.id === item.id || !overlap1D(b.minZ, b.maxZ, o.box.minZ, o.box.maxZ)) continue;
+      if (o.box.minX >= b.maxX - 0.08 && o.box.minX < lim) lim = o.box.minX;
+    }
+    const dist = lim - b.maxX;
+    return { dir, dist, x1: b.maxX, z1: (b.minZ + b.maxZ) / 2, x2: lim, z2: (b.minZ + b.maxZ) / 2 };
+  }
+  if (dir === 'n') {
+    let lim = room.z1;
+    for (const o of others) {
+      if (o.id === item.id || !overlap1D(b.minX, b.maxX, o.box.minX, o.box.maxX)) continue;
+      if (o.box.maxZ <= b.minZ + 0.08 && o.box.maxZ > lim) lim = o.box.maxZ;
+    }
+    const dist = b.minZ - lim;
+    return { dir, dist, x1: (b.minX + b.maxX) / 2, z1: lim, x2: (b.minX + b.maxX) / 2, z2: b.minZ };
+  }
+  if (dir === 's') {
+    let lim = room.z2;
+    for (const o of others) {
+      if (o.id === item.id || !overlap1D(b.minX, b.maxX, o.box.minX, o.box.maxX)) continue;
+      if (o.box.minZ >= b.maxZ - 0.08 && o.box.minZ < lim) lim = o.box.minZ;
+    }
+    const dist = lim - b.maxZ;
+    return { dir, dist, x1: (b.minX + b.maxX) / 2, z1: b.maxZ, x2: (b.minX + b.maxX) / 2, z2: lim };
+  }
+  return null;
+}
+
+function renderPlanDimsOverlay() {
+  if (!state.showPlanDims || ROOM_VIEWS[state.view].inside || state.tourActive) {
+    if (planSvg.childNodes.length) planSvg.innerHTML = '';
+    if (planDimsLayer.childNodes.length) planDimsLayer.innerHTML = '';
+    return;
+  }
+
+  const w = window.innerWidth, h = window.innerHeight;
+  const sig = [
+    camera.position.x.toFixed(2), camera.position.y.toFixed(2), camera.position.z.toFixed(2),
+    controls.target.x.toFixed(2), controls.target.y.toFixed(2), controls.target.z.toFixed(2),
+    w, h, selectedFurnId || '', deletedIds.size, planDirty ? '1' : '0'
+  ].join('|');
+  if (sig === lastPlanSig && !planDirty) return;
+  lastPlanSig = sig;
+  planDirty = false;
+
+  // Gather world-space bounding footprints for every visible furniture item
+  const allItems = [];
+  const floorByRoom = {};
+  ROOM_BOUNDS.forEach(r => { floorByRoom[r.key] = []; });
+
+  Object.entries(refs.furniture).forEach(([id, f]) => {
+    if (deletedIds.has(id) || !f.obj.visible) return;
+    if (id === 'swing_jhula' && !state.showSwing) return;
+    const isWallMount = WALL_MOUNT_IDS.has(id);
+    if (isWallMount && selectedFurnId !== id) return;
+
+    f.obj.updateWorldMatrix(true, true);
+    _box3.setFromObject(f.obj);
+    if (_box3.isEmpty()) return;
+
+    const cx = (_box3.min.x + _box3.max.x) / 2;
+    const cz = (_box3.min.z + _box3.max.z) / 2;
+    const room = getRoomForCenter(cx, cz);
+    const clampedBox = {
+      minX: room ? Math.max(room.x1, _box3.min.x) : _box3.min.x,
+      maxX: room ? Math.min(room.x2, _box3.max.x) : _box3.max.x,
+      minZ: room ? Math.max(room.z1, _box3.min.z) : _box3.min.z,
+      maxZ: room ? Math.min(room.z2, _box3.max.z) : _box3.max.z
+    };
+    const item = {
+      id, f, room,
+      name: SHORT_NAMES[id] || f.name,
+      w: Math.max(0.05, _box3.max.x - _box3.min.x),
+      d: Math.max(0.05, _box3.max.z - _box3.min.z),
+      cx, cz,
+      yTop: Math.min(2.6, Math.max(0.45, _box3.max.y)),
+      box: clampedBox
+    };
+    allItems.push(item);
+    if (room && !isWallMount && id !== 'swing_jhula') {
+      floorByRoom[room.key].push(item);
+    }
+  });
+
+  // Build SVG clearance lines & HTML pills with collision-free screen placement
+  const svgParts = [];
+  const htmlParts = [];
+  const placedRects = [];
+  const panelOpen = !document.getElementById('control-panel').classList.contains('collapsed');
+  const maxRight = panelOpen ? w - 304 : w - 18;
+  const minLeft = !furnCard.classList.contains('hidden') ? 276 : 18;
+
+  function canPlaceRect(cx, cy, rw, rh, force = false) {
+    const r = { x1: cx - rw / 2, y1: cy - rh / 2, x2: cx + rw / 2, y2: cy + rh / 2 };
+    if (r.x1 < 12 || r.x2 > w - 12 || r.y1 < 56 || r.y2 > h - 64) return false;
+    if (!force && (cx > maxRight + 10 || cx < minLeft - 10)) return false;
+    if (!force) {
+      for (const p of placedRects) {
+        if (r.x1 < p.x2 + 2 && r.x2 > p.x1 - 2 && r.y1 < p.y2 + 2 && r.y2 > p.y1 - 2) return false;
+      }
+    }
+    placedRects.push(r);
+    return true;
+  }
+
+  // Sort items: selected first, major furniture next, minor items last
+  const sortedItems = [...allItems].sort((a, b) => {
+    const pa = selectedFurnId === a.id ? 0 : (MINOR_IDS.has(a.id) ? 2 : 1);
+    const pb = selectedFurnId === b.id ? 0 : (MINOR_IDS.has(b.id) ? 2 : 1);
+    return pa - pb;
+  });
+
+  // 1) Item footprint labels (W×D m) projected at floor level so perspective never pushes them onto walls
+  sortedItems.forEach(item => {
+    const pC = projectToScreen(item.cx, 0.14, item.cz, w, h);
+    if (!pC) return;
+    const p1 = projectToScreen(item.box.minX, 0.14, item.box.minZ, w, h);
+    const p2 = projectToScreen(item.box.maxX, 0.14, item.box.maxZ, w, h);
+    const screenSpan = (p1 && p2) ? Math.hypot(p2.x - p1.x, p2.y - p1.y) : 40;
+    const isSel = selectedFurnId === item.id;
+    if (!isSel && MINOR_IDS.has(item.id) && screenSpan < 48) return;
+    if (!isSel && screenSpan < 30) return;
+
+    const estW = Math.max(54, Math.max(item.name.length, 9) * 5.8 + 10);
+    const estH = 26;
+    if (!canPlaceRect(pC.x, pC.y, estW, estH, isSel)) return;
+
+    htmlParts.push(
+      `<div class="plan-item-lbl${isSel ? ' selected' : ''}" style="left:${pC.x.toFixed(1)}px;top:${pC.y.toFixed(1)}px;">` +
+      `${item.name}<span class="pil-dim">${item.w.toFixed(2)}×${item.d.toFixed(2)}m</span></div>`
+    );
+  });
+
+  // 2) Free-space clearance gap lines (selected item bright amber, anchor gaps emerald)
+  const drawnGaps = [];
+  function pushGap(g, isSel) {
+    if (!g) return;
+    const minDist = isSel ? 0.05 : 0.25;
+    if (g.dist < minDist) return;
+    // Deduplicate overlapping/duplicate gap segments (including emerald gaps duplicating selected amber gaps)
+    const midX = (g.x1 + g.x2) / 2, midZ = (g.z1 + g.z2) / 2;
+    const horiz = (g.dir === 'w' || g.dir === 'e');
+    if (!isSel) {
+      const dup = drawnGaps.some(e =>
+        e.horiz === horiz &&
+        (e.isSel ? Math.hypot(e.midX - midX, e.midZ - midZ) < 1.15 : (Math.hypot(e.midX - midX, e.midZ - midZ) < 0.65 && Math.abs(e.dist - g.dist) < 0.35))
+      );
+      if (dup) return;
+    }
+    const s1 = projectToScreen(g.x1, 0.14, g.z1, w, h);
+    const s2 = projectToScreen(g.x2, 0.14, g.z2, w, h);
+    if (!s1 || !s2) return;
+    const pxLen = Math.hypot(s2.x - s1.x, s2.y - s1.y);
+    if (!isSel && pxLen < 42) return;
+    const mx = (s1.x + s2.x) / 2, my = (s1.y + s2.y) / 2;
+    if (!isSel && (mx > maxRight || mx < minLeft || my < 60 || my > h - 68)) return;
+
+    drawnGaps.push({ horiz, midX, midZ, dist: g.dist, isSel });
+    const col = isSel ? '#fbbf24' : '#34d399';
+    const dash = isSel ? '5,3' : '3,3';
+    const sw = isSel ? 2.1 : 1.35;
+    const dx = s2.x - s1.x, dy = s2.y - s1.y;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const nx = (-dy / len) * 5, ny = (dx / len) * 5;
+    svgParts.push(
+      `<line x1="${s1.x.toFixed(1)}" y1="${s1.y.toFixed(1)}" x2="${s2.x.toFixed(1)}" y2="${s2.y.toFixed(1)}" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${dash}" opacity="0.92"/>` +
+      `<line x1="${(s1.x - nx).toFixed(1)}" y1="${(s1.y - ny).toFixed(1)}" x2="${(s1.x + nx).toFixed(1)}" y2="${(s1.y + ny).toFixed(1)}" stroke="${col}" stroke-width="${sw}"/>` +
+      `<line x1="${(s2.x - nx).toFixed(1)}" y1="${(s2.y - ny).toFixed(1)}" x2="${(s2.x + nx).toFixed(1)}" y2="${(s2.y + ny).toFixed(1)}" stroke="${col}" stroke-width="${sw}"/>`
+    );
+    if (canPlaceRect(mx, my, 40, 16, isSel)) {
+      htmlParts.push(
+        `<div class="plan-gap-pill${isSel ? ' sel' : ''}" style="left:${mx.toFixed(1)}px;top:${my.toFixed(1)}px;">${g.dist.toFixed(2)}m</div>`
+      );
+    }
+  }
+
+  // Always draw selected item's 4-way clearances FIRST so they take priority
+  if (selectedFurnId) {
+    const selItem = allItems.find(it => it.id === selectedFurnId);
+    if (selItem && selItem.room && !WALL_MOUNT_IDS.has(selItem.id)) {
+      const others = floorByRoom[selItem.room.key] || [];
+      ['w', 'e', 'n', 's'].forEach(dir => pushGap(computeGapForSide(selItem, selItem.room, others, dir), true));
+    }
+  }
+
+  // Auto-draw free-space clearances for primary anchor items across all rooms
+  ROOM_BOUNDS.forEach(room => {
+    const items = floorByRoom[room.key] || [];
+    items.forEach(it => {
+      if (!ANCHOR_GAP_IDS.has(it.id) || it.id === selectedFurnId) return;
+      ['w', 'e', 'n', 's'].forEach(dir => pushGap(computeGapForSide(it, room, items, dir), false));
+    });
+  });
+
+  planSvg.innerHTML = svgParts.join('');
+  planDimsLayer.innerHTML = htmlParts.join('');
+}
 
 // ---------- Selected Furniture Dimension Card & Arrow Resizers (Room Size Fixed!) ----------
 const furnCard = document.getElementById('furn-card');
@@ -420,11 +965,12 @@ function updateFurnCard() {
   document.getElementById('fc-pos-readout').textContent =
     `${dx >= 0 ? '+' : ''}${dx.toFixed(2)}m E, ${dz >= 0 ? '+' : ''}${(-dz).toFixed(2)}m N · ${deg}°`;
   if (selectHelper) selectHelper.update();
+  planDirty = true;
 }
 
 function selectFurniture(id) {
   const f = refs.furniture[id];
-  if (!f) return;
+  if (!f || deletedIds.has(id)) return;
   selectedFurnId = id;
   if (selectHelper) { scene.remove(selectHelper); selectHelper = null; }
   selectHelper = new THREE.BoxHelper(f.obj, 0xfbbf24);
@@ -437,9 +983,14 @@ function clearFurnitureSelection() {
   selectedFurnId = null;
   if (selectHelper) { scene.remove(selectHelper); selectHelper = null; }
   furnCard.classList.add('hidden');
+  planDirty = true;
 }
 
 document.getElementById('fc-close').addEventListener('click', clearFurnitureSelection);
+document.getElementById('fc-delete').addEventListener('click', () => {
+  if (!selectedFurnId) return;
+  deleteFurniture(selectedFurnId);
+});
 document.getElementById('fc-reset').addEventListener('click', () => {
   if (!selectedFurnId) return;
   const f = refs.furniture[selectedFurnId];
@@ -447,14 +998,21 @@ document.getElementById('fc-reset').addEventListener('click', () => {
   f.obj.position.copy(f.basePos);
   f.obj.rotation.y = f.baseRotY;
   updateFurnCard();
+  scheduleSave();
 });
 document.getElementById('fc-reset-all').addEventListener('click', () => {
   Object.values(refs.furniture).forEach(f => {
     f.obj.scale.copy(f.baseScale);
     f.obj.position.copy(f.basePos);
     f.obj.rotation.y = f.baseRotY;
+    f.obj.visible = true;
   });
+  deletedIds.clear();
+  updateArchiveUI();
   updateFurnCard();
+  planDirty = true;
+  scheduleSave();
+  showToast('All furniture sizes, positions & archived items reset to default', 2600);
 });
 
 // 4-Way Nudge Arrows (±100 mm per click!)
@@ -469,6 +1027,7 @@ furnCard.querySelectorAll('.fc-mv').forEach(btn => {
     if (dir === 'w') f.obj.position.x = Math.max(-4.85, f.obj.position.x - step);
     if (dir === 'e') f.obj.position.x = Math.min(6.55, f.obj.position.x + step);
     updateFurnCard();
+    scheduleSave();
   });
 });
 
@@ -479,6 +1038,7 @@ furnCard.querySelectorAll('.fc-rot').forEach(btn => {
     const f = refs.furniture[selectedFurnId];
     f.obj.rotation.y += (Number(btn.dataset.rot) * Math.PI) / 180;
     updateFurnCard();
+    scheduleSave();
   });
 });
 
@@ -500,6 +1060,7 @@ furnCard.querySelectorAll('.fc-arrow').forEach(btn => {
       f.obj.scale.y = f.baseScale.y * next;
     }
     updateFurnCard();
+    scheduleSave();
   });
 });
 
@@ -511,6 +1072,7 @@ btnCeiling.addEventListener('click', () => {
   ceilingGroup.visible = state.ceilingVisible;
   btnCeiling.textContent = state.ceilingVisible ? 'Ceiling: ON' : 'Ceiling: Cutaway';
   btnCeiling.classList.toggle('active', state.ceilingVisible);
+  scheduleSave();
 });
 
 const btnDims = document.getElementById('btn-dims');
@@ -519,6 +1081,7 @@ btnDims.addEventListener('click', () => {
   btnDims.textContent = state.showLabels ? 'Labels: ON' : 'Labels: OFF';
   btnDims.classList.toggle('active', state.showLabels);
   labelsLayer.style.opacity = (!ROOM_VIEWS[state.view].inside && state.showLabels) ? '1' : '0';
+  scheduleSave();
 });
 
 const btnDayNight = document.getElementById('btn-daynight');
@@ -534,6 +1097,7 @@ btnDayNight.addEventListener('click', () => {
   fillLight.intensity = state.daylight ? 0.48 : 0.15;
   renderer.toneMappingExposure = state.daylight ? 1.06 : 1.16;
   applyHouseTone();
+  scheduleSave();
 });
 
 const toggleSyncers = {};
@@ -720,6 +1284,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  planDirty = true;
 });
 
 // ---------- Animation Loop ----------
@@ -766,7 +1331,7 @@ function animate() {
   if (state.fansRunning) refs.fans.forEach(f => { f.obj.rotation[f.axis] += f.speed * dt; });
 
   if (refs.swingPivot && refs.swingBody) {
-    refs.swingPivot.visible = state.showSwing;
+    refs.swingPivot.visible = state.showSwing && !deletedIds.has('swing_jhula');
     const tgtYaw = state.swingToDining ? Math.PI : 0;
     refs.swingPivot.rotation.y += (tgtYaw - refs.swingPivot.rotation.y) * Math.min(1, dt * 4.0);
     refs.swingBody.rotation.x = Math.sin(elapsed * 1.2) * 0.03;
@@ -873,8 +1438,12 @@ function animate() {
 
   if (state.showLabels && !ROOM_VIEWS[state.view].inside && !state.tourActive) {
     const w = window.innerWidth, h = window.innerHeight;
-    labelEls.forEach(l => {
-      tmpVec.copy(l.pos).project(camera);
+    const usePlanPos = state.view === 'plan';
+    labelEls.forEach((l, idx) => {
+      const raw = ROOM_LABELS[idx];
+      const override = usePlanPos && PLAN_LABEL_POS[raw.text];
+      l.el.classList.toggle('plan-compact', usePlanPos);
+      tmpVec.set(...(override || raw.pos)).project(camera);
       if (tmpVec.z > 1) l.el.style.display = 'none';
       else {
         l.el.style.display = 'block';
@@ -883,13 +1452,120 @@ function animate() {
       }
     });
   }
+  renderPlanDimsOverlay();
 }
+
+function loadSavedLayout() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return;
+    if (data.furniture) {
+      Object.entries(data.furniture).forEach(([id, tr]) => {
+        const f = refs.furniture[id];
+        if (!f || !tr) return;
+        if (typeof tr.px === 'number') f.obj.position.set(tr.px, tr.py ?? f.obj.position.y, tr.pz ?? f.obj.position.z);
+        if (typeof tr.sx === 'number') f.obj.scale.set(tr.sx, tr.sy ?? f.obj.scale.y, tr.sz ?? f.obj.scale.z);
+        if (typeof tr.ry === 'number') f.obj.rotation.y = tr.ry;
+      });
+    }
+    if (Array.isArray(data.deleted)) {
+      data.deleted.forEach(id => {
+        const f = refs.furniture[id];
+        if (f) {
+          deletedIds.add(id);
+          f.obj.visible = false;
+        }
+      });
+    }
+    if (data.state) {
+      Object.assign(state, data.state);
+      // Sync UI buttons & scene modes
+      ceilingGroup.visible = state.ceilingVisible;
+      btnCeiling.textContent = state.ceilingVisible ? 'Ceiling: ON' : 'Ceiling: Cutaway';
+      btnCeiling.classList.toggle('active', state.ceilingVisible);
+      btnDims.textContent = state.showLabels ? 'Labels: ON' : 'Labels: OFF';
+      btnDims.classList.toggle('active', state.showLabels);
+      btnPlanDims.classList.toggle('active', state.showPlanDims);
+      btnPlanDims.innerHTML = state.showPlanDims ? '&#128208; Plan Dims: ON' : '&#128208; Plan Dims';
+      document.getElementById('daynight-icon').innerHTML = state.daylight ? '&#9728;&#65039;' : '&#127769;';
+      document.getElementById('daynight-label').textContent = state.daylight ? 'Daylight' : 'Evening';
+      btnDayNight.classList.toggle('active', state.daylight);
+      scene.background.setHex(state.daylight ? 0x161b24 : 0x090c12);
+      scene.fog.color.setHex(state.daylight ? 0x161b24 : 0x090c12);
+      sun.intensity = state.daylight ? 1.85 : 0.18;
+      hemi.intensity = state.daylight ? 0.98 : 0.35;
+      fillLight.intensity = state.daylight ? 0.48 : 0.15;
+      renderer.toneMappingExposure = state.daylight ? 1.06 : 1.16;
+      Object.values(toggleSyncers).forEach(fn => fn());
+      refs.floorMeshes.forEach(fm => {
+        fm.mesh.material.map = state.floorPaperOn ? fm.paperTex : fm.tileTex;
+        fm.mesh.material.roughness = state.floorPaperOn ? 0.58 : 0.14;
+        fm.mesh.material.needsUpdate = true;
+      });
+      const fpEl = document.getElementById('tog-floorpaper');
+      fpEl.classList.toggle('active', state.floorPaperOn);
+      fpEl.querySelector('.val').textContent = state.floorPaperOn ? 'Themed Paper' : 'Plain Tiles';
+      const cEl = document.getElementById('tog-curtains');
+      cEl.classList.toggle('active', state.curtainsOpen);
+      cEl.querySelector('.val').textContent = state.curtainsOpen ? 'Open' : 'Closed';
+      const dEl = document.getElementById('tog-room-doors');
+      dEl.classList.toggle('active', state.allDoorsOpen);
+      dEl.querySelector('.val').textContent = state.allDoorsOpen ? 'Open' : 'Closed';
+      const sEl = document.getElementById('tog-all-storage');
+      sEl.classList.toggle('active', state.allStorageOpen);
+      sEl.querySelector('.val').textContent = state.allStorageOpen ? 'Open' : 'Closed';
+      document.querySelectorAll('#house-tone .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.tone === state.houseTone));
+      document.querySelectorAll('#marvel-rgb .rgb-btn').forEach(x => x.classList.toggle('active', x.dataset.rgb === state.marvelRgb));
+    }
+    if (data.doors) Object.entries(data.doors).forEach(([k, v]) => { if (refs.doors[k]) refs.doors[k].open = !!v; });
+    if (data.storages) Object.entries(data.storages).forEach(([k, v]) => { if (refs.storages[k]) refs.storages[k].open = !!v; });
+    if (data.curtains) Object.entries(data.curtains).forEach(([k, v]) => { const c = refs.curtains.find(x => x.key === k); if (c) c.open = !!v; });
+    if (data.colors) {
+      const m = refs.mats, c = data.colors;
+      if (typeof c.wall === 'number') { m.wall.color.setHex(c.wall); document.getElementById('pick-wall').value = '#' + c.wall.toString(16).padStart(6, '0'); }
+      if (typeof c.sofa === 'number') { m.sofaFabric.color.setHex(c.sofa); document.getElementById('pick-sofa').value = '#' + c.sofa.toString(16).padStart(6, '0'); }
+      if (typeof c.hallAccent === 'number') m.hallAccent.color.setHex(c.hallAccent);
+      if (typeof c.hallCab === 'number') m.hallCab.color.setHex(c.hallCab);
+      if (typeof c.kitCab === 'number') { m.kitCab.color.setHex(c.kitCab); document.getElementById('pick-kit').value = '#' + c.kitCab.toString(16).padStart(6, '0'); }
+      if (typeof c.kitLoft === 'number') m.kitLoft.color.setHex(c.kitLoft);
+      if (typeof c.wallMarvel === 'number') m.wallMarvel.color.setHex(c.wallMarvel);
+      if (typeof c.marvelBed === 'number') m.marvelBed.color.setHex(c.marvelBed);
+      if (typeof c.marvelStripe === 'number') m.marvelStripe.color.setHex(c.marvelStripe);
+      if (typeof c.marvelWard === 'number') m.marvelWard.color.setHex(c.marvelWard);
+      if (typeof c.parentsAccent === 'number') m.parentsAccent.color.setHex(c.parentsAccent);
+      if (typeof c.parentsWard === 'number') m.parentsWard.color.setHex(c.parentsWard);
+      if (typeof c.parentsTrim === 'number') m.parentsTrim.color.setHex(c.parentsTrim);
+      if (typeof c.gpAccent === 'number') m.gpAccent.color.setHex(c.gpAccent);
+      if (typeof c.gpWard === 'number') m.gpWard.color.setHex(c.gpWard);
+    }
+    if (data.savedAt) {
+      const dt = new Date(data.savedAt);
+      archSaveStatus.textContent = `Restored layout saved ${dt.toLocaleDateString()} ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    }
+    updateArchiveUI();
+    planDirty = true;
+  } catch (err) {
+    console.warn('Could not load saved layout:', err);
+  }
+}
+
+// Auto-save whenever any panel toggle/swatch/picker/tone/rgb button is used
+document.getElementById('control-panel').addEventListener('click', e => {
+  if (e.target.closest('button')) scheduleSave();
+});
+document.getElementById('control-panel').addEventListener('input', e => {
+  if (e.target.matches('input[type="color"]')) scheduleSave();
+});
 
 applyHouseTone();
 document.getElementById('spec-list').innerHTML = ROOM_VIEWS.dollhouse.specs.map(s => `<li>${s}</li>`).join('');
 
 // Deep-link support (?view=marvel&ward=open etc.)
 const params = new URLSearchParams(window.location.search);
+if (params.get('nosave') !== '1') loadSavedLayout();
+else updateArchiveUI();
 if (params.get('ward') === 'open') {
   state.wardMarvel = state.wardParents = state.wardGP = 1;
   toggleSyncers.wardMarvel(); toggleSyncers.wardParents(); toggleSyncers.wardGP();
@@ -910,7 +1586,27 @@ if (startView && ROOM_VIEWS[startView]) {
   document.getElementById('spec-title').textContent = v.title;
   document.getElementById('spec-dims').textContent = v.dims;
   document.getElementById('spec-list').innerHTML = v.specs.map(s => `<li>${s}</li>`).join('');
+  if (startView === 'plan') {
+    state.showPlanDims = true;
+    btnPlanDims.classList.add('active');
+    btnPlanDims.innerHTML = '&#128208; Plan Dims: ON';
+    planDirty = true;
+  }
   controls.update();
+}
+if (params.get('zoom') === 'marvel') {
+  camera.position.set(1.60, 8.2, 7.36);
+  controls.target.set(1.60, 0.0, 7.35);
+  state.view = 'plan';
+  state.showPlanDims = true;
+  btnPlanDims.classList.add('active');
+  btnPlanDims.innerHTML = '&#128208; Plan Dims: ON';
+  planDirty = true;
+  controls.update();
+}
+if (params.get('archive') === 'open') {
+  updateArchiveUI();
+  archiveModal.classList.remove('hidden');
 }
 if (params.get('look') === 'ironman') {
   camera.position.set(1.60, 1.56, 7.35);
