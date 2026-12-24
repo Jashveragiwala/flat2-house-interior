@@ -35,6 +35,7 @@ export function buildHouse() {
     ironmanEyesMat: null,
     ironmanEyeLight: null,
     floorMeshes: [],       // { mesh, paperTex, tileTex, repeatX, repeatZ }
+    furniture: {},         // id -> { id, name, room, group, baseW, baseD, baseH, minScale, maxScale }
     mats: {}
   };
 
@@ -122,9 +123,42 @@ export function buildHouse() {
     obj.traverse(child => {
       if (child.isMesh) {
         child.userData.action = action;
-        refs.clickTargets.push(child);
+        if (!refs.clickTargets.includes(child)) refs.clickTargets.push(child);
       }
     });
+  }
+
+  // Register EVERY furniture item so clicking shows live W×D×H dimensions + arrow resizers!
+  function registerFurniture(id, obj, { name, room, w, d, h, minScale = 0.65, maxScale = 1.45, maxW = null, maxD = null, maxH = null }) {
+    const info = {
+      id, name, room, obj,
+      baseW: w, baseD: d, baseH: h,
+      minScale, maxScale,
+      maxScaleX: maxW ? Math.min(maxScale, maxW / w) : maxScale,
+      maxScaleZ: maxD ? Math.min(maxScale, maxD / d) : maxScale,
+      maxScaleY: maxH ? Math.min(maxScale, maxH / h) : maxScale,
+      baseScale: obj.scale.clone(),
+      basePos: obj.position.clone()
+    };
+    refs.furniture[id] = info;
+    obj.traverse(child => {
+      if (child.isMesh) {
+        child.userData.furnId = id;
+        if (!refs.clickTargets.includes(child)) refs.clickTargets.push(child);
+      }
+    });
+    return info;
+  }
+
+  // Wrap loose box/cyl items into a resizable floor-anchored Group
+  function makeFurnGroup(id, x, z, rotY, meta, buildFn) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    root.add(g);
+    buildFn(g);
+    registerFurniture(id, g, meta);
+    return g;
   }
 
   function registerStorage(key, obj, prop, openVal, closedVal, type = 'pos') {
@@ -370,13 +404,14 @@ export function buildHouse() {
     box(0.08, 0.022, 0.01, new THREE.MeshBasicMaterial({ color: 0x22c55e }), 0.36, -0.02, 0.212, g, false, false);
   }
 
-  function buildStool(x, z, fabricMat) {
+  function buildStool(x, z, fabricMat, id = null, room = 'Room', name = 'Round Storage Ottoman Stool') {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     root.add(g);
     cyl(0.18, 0.17, 0.36, fabricMat, 0, 0.20, 0, 20, g);
     cyl(0.175, 0.175, 0.03, M.brass, 0, 0.015, 0, 20, g);
     cyl(0.19, 0.185, 0.055, fabricMat, 0, 0.39, 0, 20, g);
+    if (id) registerFurniture(id, g, { name, room, w: 0.38, d: 0.38, h: 0.42, minScale: 0.70, maxScale: 1.50 });
     return g;
   }
 
@@ -491,9 +526,18 @@ export function buildHouse() {
     tagClickable(slideR, `wardrobe_${key}_R`);
     refs.wardrobes[key] = {
       slideL, slideR,
-      closedLX: -width * 0.245, openLX: width * 0.245,   // Left door slides right -> opens FULL LEFT side!
-      closedRX: width * 0.245,  openRX: -width * 0.245   // Right door slides left -> opens FULL RIGHT side!
+      closedLX: -width * 0.245, openLX: width * 0.245,
+      closedRX: width * 0.245,  openRX: -width * 0.245
     };
+    const roomLabel = key === 'marvel' ? 'Marvel Room' : key === 'parents' ? "Parents' Master" : "Grandparents' Master";
+    const maxWallLen = key === 'gp' ? 3.50 : 3.25;
+    registerFurniture(`wardrobe_${key}`, g, {
+      name: 'Full-Wall Sliding Wardrobe + Loft',
+      room: roomLabel,
+      w: width, d: depth, h: h + loftH,
+      minScale: 0.60, maxScale: 1.30,
+      maxW: maxWallLen, maxD: 0.78, maxH: 2.88
+    });
     return g;
   }
 
@@ -661,23 +705,30 @@ export function buildHouse() {
   box(0.46, 0.12, 0.02, M.walnut, 0.72, 1.28, -1.64);
   box(0.42, 0.08, 0.025, M.brass, 0.72, 1.28, -1.635);
   // Clickable Foyer Shoe Cabinet w/ internal shelf!
-  box(0.86, 0.44, 0.34, M.hallCab, 0.72, 0.22, -1.52);
-  box(0.80, 0.02, 0.28, M.oak, 0.72, 0.22, -1.52);
-  box(0.84, 0.08, 0.34, M.sofaFabric, 0.72, 0.48, -1.50);
-  const shoeDrawer = box(0.78, 0.16, 0.28, M.oak, 0.72, 0.12, -1.48);
-  registerStorage('foyer', shoeDrawer, 'z', -1.24, -1.48);
+  makeFurnGroup('foyer_shoe', 0.72, -1.52, 0, {
+    name: 'Foyer Shoe Cabinet & Bench', room: 'Entrance / Foyer', w: 0.86, d: 0.34, h: 0.52, maxW: 1.65, maxD: 0.60, maxH: 0.90
+  }, g => {
+    box(0.86, 0.44, 0.34, M.hallCab, 0, 0.22, 0, g);
+    box(0.80, 0.02, 0.28, M.oak, 0, 0.22, 0, g);
+    box(0.84, 0.08, 0.34, M.sofaFabric, 0, 0.48, 0.02, g);
+    const shoeDrawer = box(0.78, 0.16, 0.28, M.oak, 0, 0.12, 0.04, g);
+    registerStorage('foyer', shoeDrawer, 'z', 0.28, 0.04);
+  });
 
   // TV AREA ON NORTH WALL + Clickable Console Drawers!
-  box(2.05, 2.02, 0.04, M.flutedCream, 3.85, 1.38, -1.68);
-  box(2.08, 0.34, 0.34, M.hallCab, 3.85, 0.32, -1.52);
-  box(2.08, 0.04, 0.38, M.oak, 3.85, 0.51, -1.50);
-  [3.20, 3.85, 4.50].forEach(tx => {
-    const drw = box(0.58, 0.22, 0.30, M.hallCab, tx, 0.32, -1.48);
-    box(0.14, 0.02, 0.02, M.brass, tx, 0.34, -1.32).parent = drw; // handle visual
-    registerStorage('tv', drw, 'z', -1.24, -1.48);
+  makeFurnGroup('tv_unit', 3.85, -1.50, 0, {
+    name: 'TV Console & 65" TV Unit', room: 'Living Hall', w: 2.08, d: 0.38, h: 2.02, maxW: 2.65, maxD: 0.65, maxH: 2.50
+  }, g => {
+    box(2.05, 2.02, 0.04, M.flutedCream, 0, 1.38, -0.18, g);
+    box(2.08, 0.34, 0.34, M.hallCab, 0, 0.32, -0.02, g);
+    box(2.08, 0.04, 0.38, M.oak, 0, 0.51, 0, g);
+    [-0.65, 0, 0.65].forEach(tx => {
+      const drw = box(0.58, 0.22, 0.30, M.hallCab, tx, 0.32, 0.02, g);
+      registerStorage('tv', drw, 'z', 0.26, 0.02);
+    });
+    box(1.38, 0.78, 0.045, M.blackMetal, 0, 1.38, -0.12, g);
+    box(0.92, 0.06, 0.09, M.charcoal, 0, 0.62, 0, g);
   });
-  box(1.38, 0.78, 0.045, M.blackMetal, 3.85, 1.38, -1.62);
-  box(0.92, 0.06, 0.09, M.charcoal, 3.85, 0.62, -1.50);
   const tower = new THREE.Group();
   tower.position.set(5.06, 0, -1.48);
   root.add(tower);
@@ -687,6 +738,9 @@ export function buildHouse() {
     box(0.34, 0.02, 0.30, M.glass, 0, 0.5 + i * 0.45, 0.02, tower, false, false);
     cyl(0.035, 0.045, 0.11, M.brass, (i % 2 ? -0.06 : 0.06), 0.57 + i * 0.45, 0.02, 10, tower);
   }
+  registerFurniture('trophy_tower', tower, {
+    name: 'Bronze Glass Showcase Tower', room: 'Living Hall', w: 0.40, d: 0.36, h: 2.24, maxW: 0.75, maxD: 0.55, maxH: 2.70
+  });
   buildPlant(2.58, -1.40, 1.0);
 
   // 4-SEATER SOFA ON SOUTH WALL + Clickable Under-Seat Storage Drawers!
@@ -705,9 +759,16 @@ export function buildHouse() {
   box(0.14, 0.46, 0.86, M.sofaFabric, 0.95, 0.46, 0, sofa);
   box(0.34, 0.32, 0.12, M.hallAccent, -0.68, 0.60, -0.18, sofa).rotation.x = -0.18;
   box(0.34, 0.32, 0.12, M.mustard, 0.68, 0.60, -0.18, sofa).rotation.x = -0.18;
+  registerFurniture('hall_sofa', sofa, {
+    name: '4-Seater Storage Sofa', room: 'Living Hall', w: 2.02, d: 0.86, h: 0.89, maxW: 2.60, maxD: 1.15, maxH: 1.15
+  });
   box(1.90, 0.01, 1.35, M.linenWarm, 4.05, 0.006, -0.22, root, false, true);
-  box(0.96, 0.34, 0.52, M.oak, 4.02, 0.17, -0.22);
-  box(1.00, 0.04, 0.56, M.darkMarble, 4.02, 0.36, -0.22);
+  makeFurnGroup('coffee_table', 4.02, -0.22, 0, {
+    name: 'Marble-Top Coffee Table', room: 'Living Hall', w: 1.00, d: 0.56, h: 0.38, maxW: 1.50, maxD: 0.90, maxH: 0.60
+  }, g => {
+    box(0.96, 0.34, 0.52, M.oak, 0, 0.17, 0, g);
+    box(1.00, 0.04, 0.56, M.darkMarble, 0, 0.36, 0, g);
+  });
 
   // Convertible 2-Seater Swing (Jhula) — Show/Hide Toggleable!
   const swingPivot = new THREE.Group();
@@ -729,6 +790,9 @@ export function buildHouse() {
   cyl(0.08, 0.08, 0.48, M.mustard, 0.49, -1.93, 0, 12, swingBody).rotation.x = Math.PI / 2;
   refs.swingPivot = swingPivot;
   refs.swingBody = swingBody;
+  registerFurniture('swing_jhula', swingBody, {
+    name: '2-Seater Swivel Swing (Jhula)', room: 'Living–Dining Arch', w: 1.24, d: 0.58, h: 0.52, maxW: 1.60, maxD: 0.85, maxH: 1.25
+  });
 
   // Hall AC #1 near East Window (AC #2 MOVED to Dining Area!)
   buildAC(5.22, 2.48, -0.15, -Math.PI / 2, false);
@@ -762,6 +826,9 @@ export function buildHouse() {
   tDoorR.rotation.y = 1.18; mandir.add(tDoorR);
   tagClickable(tDoorL, 'temple'); tagClickable(tDoorR, 'temple');
   refs.templeDoorL = tDoorL; refs.templeDoorR = tDoorR;
+  registerFurniture('mandir', mandir, {
+    name: 'Wardrobe-Style Jaali Mandir', room: 'Dining (Shared GP Wall)', w: 1.04, d: 0.44, h: 2.85, maxW: 1.50, maxD: 0.65, maxH: 2.95
+  });
   addHouseLight(0.58, 1.45, 1.02, 1.3, 3.2, 0xffc66b);
 
   // ---------- 5. RAJASTHANI FOLDABLE DINING (WITH 2ND HALL AC!) ----------
@@ -792,6 +859,9 @@ export function buildHouse() {
   tableAnchor.add(diningLegs);
   tagClickable(diningLeaf, 'dining');
   refs.diningLeaf = diningLeaf; refs.diningLegs = diningLegs;
+  registerFurniture('dining_table', tableAnchor, {
+    name: 'Foldable Rajasthani Dining Table', room: 'Dining Area', w: 1.36, d: 0.80, h: 0.78, maxW: 1.90, maxD: 1.15, maxH: 1.05
+  });
 
   // Two Khatlo Benches w/ Clickable Under-Seat Drawers!
   const khatloMat = new THREE.MeshStandardMaterial({ map: tex.khatloWeave, roughness: 0.82 });
@@ -807,6 +877,9 @@ export function buildHouse() {
     box(1.18, 0.06, 0.48, khatloMat, 0, 0.44, 0, k);
     box(0.30, 0.07, 0.30, idx === 0 ? M.hallAccent : M.mustard, -0.30, 0.50, 0, k);
     box(0.30, 0.07, 0.30, idx === 0 ? M.mustard : M.hallAccent, 0.30, 0.50, 0, k);
+    registerFurniture(`khatlo_${idx}`, k, {
+      name: `Rajasthani Khatlo Bench #${idx + 1}`, room: 'Dining Area', w: 1.18, d: 0.48, h: 0.54, maxW: 1.70, maxD: 0.72, maxH: 0.80
+    });
   });
 
   const chand = new THREE.Group();
@@ -873,14 +946,30 @@ export function buildHouse() {
   box(0.28, 2.12, 0.04, M.kitCab, 0, 1.06, -0.29, pantryGroup);
   for (let i = 0; i < 4; i++) cyl(0.055, 0.055, 0.14, M.hallAccent, 0, 0.32 + i * 0.46, 0, 10, pantryGroup);
   tagClickable(pantryGroup, 'pantry');
+  registerFurniture('kit_pantry', pantryGroup, {
+    name: 'Standing Pantry Pull-Out', room: 'Kitchen', w: 0.28, d: 0.58, h: 2.12, maxW: 0.55, maxD: 0.72, maxH: 2.65
+  });
   box(0.28, 0.68, 0.58, M.kitLoft, 4.42, 2.48, 3.50);
   refs.pantryGroup = pantryGroup;
 
   // Appliance Tower (OTG Oven + Microwave + Air Fryer, X=[4.58, 5.24])
-  box(0.66, 2.82, 0.60, M.kitLoft, 4.91, 1.41, 3.50);
-  box(0.56, 0.42, 0.04, M.blackMetal, 4.91, 0.98, 3.19);
-  box(0.56, 0.34, 0.04, M.blackMetal, 4.91, 1.44, 3.19);
-  cyl(0.14, 0.13, 0.28, M.charcoal, 4.91, 1.84, 3.32, 14);
+  makeFurnGroup('kit_tower', 4.91, 3.50, 0, {
+    name: 'OTG / Microwave / Air-Fryer Tower', room: 'Kitchen', w: 0.66, d: 0.60, h: 2.82, maxW: 1.05, maxD: 0.75, maxH: 2.90
+  }, g => {
+    box(0.66, 2.82, 0.60, M.kitLoft, 0, 1.41, 0, g);
+    box(0.56, 0.42, 0.04, M.blackMetal, 0, 0.98, -0.31, g);
+    box(0.56, 0.34, 0.04, M.blackMetal, 0, 1.44, -0.31, g);
+    cyl(0.14, 0.13, 0.28, M.charcoal, 0, 1.84, -0.18, 14, g);
+  });
+
+  // Double-Door Refrigerator Group
+  const fridgeGrp = new THREE.Group();
+  fridgeGrp.position.set(6.21, 0, 1.78);
+  root.add(fridgeGrp);
+  // keep fridge meshes registered cleanly on fridgePivot too
+  registerFurniture('kit_fridge', fridgePivot, {
+    name: 'Double-Door Refrigerator', room: 'Kitchen (Far East)', w: 0.66, d: 0.60, h: 1.80, maxW: 0.95, maxD: 0.80, maxH: 2.15
+  });
 
   // Sink Counter (X=[5.26, 6.55], right near East window plumbing!)
   box(1.29, 0.82, 0.56, M.wardInner, 5.90, 0.41, 3.52);
@@ -905,15 +994,19 @@ export function buildHouse() {
   box(1.40, 0.012, 1.32, new THREE.MeshStandardMaterial({ map: tex.avengersRug, roughness: 0.92 }), 1.60, 0.008, 7.05, root, false, true);
 
   // Queen Hydraulic Bed + Clickable Under-Bed Storage Drawer! (Shifted East slightly so spacious!)
-  box(1.46, 0.32, 1.92, M.marvelWard, 1.60, 0.16, 6.38);
-  const mBedDrw = box(0.95, 0.22, 0.72, M.charcoal, 1.88, 0.15, 6.62);
-  registerStorage('bedMarvel', mBedDrw, 'x', 2.38, 1.88);
-  box(1.40, 0.018, 1.94, M.ledMarvel, 1.60, 0.03, 6.38);
-  box(1.40, 0.18, 1.84, M.marvelBed, 1.60, 0.41, 6.38);
-  box(1.42, 0.10, 1.20, M.marvelBed, 1.60, 0.48, 6.70);
-  box(1.50, 1.05, 0.10, M.marvelWard, 1.60, 0.65, 5.42);
-  box(0.40, 0.22, 0.18, M.marvelStripe, 1.28, 0.58, 5.72).rotation.x = -0.25;
-  box(0.40, 0.22, 0.18, new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.8 }), 1.92, 0.58, 5.72).rotation.x = -0.25;
+  makeFurnGroup('bed_marvel', 1.60, 6.38, 0, {
+    name: 'Queen Hydraulic Storage Bed', room: 'Marvel Room', w: 1.50, d: 1.94, h: 1.08, maxW: 1.95, maxD: 2.25, maxH: 1.45
+  }, g => {
+    box(1.46, 0.32, 1.92, M.marvelWard, 0, 0.16, 0, g);
+    const mBedDrw = box(0.95, 0.22, 0.72, M.charcoal, 0.28, 0.15, 0.24, g);
+    registerStorage('bedMarvel', mBedDrw, 'x', 0.78, 0.28);
+    box(1.40, 0.018, 1.94, M.ledMarvel, 0, 0.03, 0, g);
+    box(1.40, 0.18, 1.84, M.marvelBed, 0, 0.41, 0, g);
+    box(1.42, 0.10, 1.20, M.marvelBed, 0, 0.48, 0.32, g);
+    box(1.50, 1.05, 0.10, M.marvelWard, 0, 0.65, -0.96, g);
+    box(0.40, 0.22, 0.18, M.marvelStripe, -0.32, 0.58, -0.66, g).rotation.x = -0.25;
+    box(0.40, 0.22, 0.18, new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.8 }), 0.32, 0.58, -0.66, g).rotation.x = -0.25;
+  });
 
   // SCULPTED 3D IRON MAN FACE ABOVE BED HEADBOARD (NO photo frames!) w/ 2 COLOR-CHANGING GLOWING EYES!
   const imGroup = new THREE.Group();
@@ -974,6 +1067,9 @@ export function buildHouse() {
   eyeLight.position.set(0, 0.06, 0.42);
   imGroup.add(eyeLight);
   tagClickable(imGroup, 'ironman_eyes');
+  registerFurniture('ironman_face', imGroup, {
+    name: '3D Iron Man Glowing-Eye Mask', room: 'Marvel Room', w: 0.74, d: 0.20, h: 0.94, maxW: 1.35, maxD: 0.35, maxH: 1.45
+  });
   refs.ironmanEyesMat = ironmanEyesMat;
   refs.ironmanEyeLight = eyeLight;
 
@@ -994,23 +1090,33 @@ export function buildHouse() {
   tagClickable(mirrorGroup, 'mirror');
   root.add(mirrorGroup);
   refs.mirrorGroup = mirrorGroup;
-  buildStool(0.84, 8.92, M.charcoal);
+  registerFurniture('marvel_mirror', mirrorGroup, {
+    name: 'Pull-Out LED Dressing Mirror', room: 'Marvel Room', w: 0.50, d: 0.06, h: 2.14, maxW: 0.78, maxD: 0.20, maxH: 2.40
+  });
+  buildStool(0.84, 8.92, M.charcoal, 'marvel_stool', 'Marvel Room', 'Round Storage Ottoman Stool');
 
   // Slimmer Gaming Desk on OPPOSITE EAST WALL (more spacious!)
-  box(0.54, 0.05, 1.48, M.marvelWard, 2.90, 0.74, 8.15);
-  box(0.50, 0.72, 0.30, M.marvelWard, 2.90, 0.36, 7.56);
-  box(0.50, 0.72, 0.30, M.marvelWard, 2.90, 0.36, 8.74);
-  box(0.03, 0.02, 1.44, M.ledMarvel, 3.12, 0.76, 8.15);
-  box(0.04, 0.34, 0.74, M.blackMetal, 3.04, 1.05, 8.12);
-  box(0.045, 0.30, 0.70, M.ledMarvelGold, 3.035, 1.05, 8.12);
-  box(0.40, 0.42, 0.20, M.charcoal, 2.92, 0.97, 7.58);
-  box(0.02, 0.34, 0.14, M.ledMarvel, 2.72, 0.97, 7.58);
+  makeFurnGroup('marvel_desk', 2.90, 8.15, 0, {
+    name: 'Gaming Desk & Monitor Setup', room: 'Marvel Room', w: 0.54, d: 1.48, h: 1.22, maxW: 0.80, maxD: 2.10, maxH: 1.55
+  }, g => {
+    box(0.54, 0.05, 1.48, M.marvelWard, 0, 0.74, 0, g);
+    box(0.50, 0.72, 0.30, M.marvelWard, 0, 0.36, -0.59, g);
+    box(0.50, 0.72, 0.30, M.marvelWard, 0, 0.36, 0.59, g);
+    box(0.03, 0.02, 1.44, M.ledMarvel, 0.22, 0.76, 0, g);
+    box(0.04, 0.34, 0.74, M.blackMetal, 0.14, 1.05, -0.03, g);
+    box(0.045, 0.30, 0.70, M.ledMarvelGold, 0.135, 1.05, -0.03, g);
+    box(0.40, 0.42, 0.20, M.charcoal, 0.02, 0.97, -0.57, g);
+    box(0.02, 0.34, 0.14, M.ledMarvel, -0.18, 0.97, -0.57, g);
+  });
   const gChair = new THREE.Group();
   gChair.position.set(2.38, 0, 8.12); gChair.rotation.y = -Math.PI / 2; root.add(gChair);
   cyl(0.22, 0.26, 0.06, M.blackMetal, 0, 0.12, 0, 10, gChair);
   cyl(0.03, 0.03, 0.34, M.blackMetal, 0, 0.29, 0, 10, gChair);
   box(0.44, 0.07, 0.42, M.charcoal, 0, 0.48, 0, gChair);
   box(0.42, 0.64, 0.08, M.marvelStripe, 0, 0.82, 0.17, gChair);
+  registerFurniture('marvel_chair', gChair, {
+    name: 'Ergonomic Gaming Chair', room: 'Marvel Room', w: 0.52, d: 0.52, h: 1.16, maxW: 0.75, maxD: 0.75, maxH: 1.40
+  });
   cyl(0.11, 0.10, 0.24, M.marvelStripe, 3.08, 1.72, 8.60, 16);
   box(0.14, 0.14, 0.12, M.brass, 3.06, 1.70, 8.60);
   box(0.02, 0.025, 0.09, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), 2.98, 1.72, 8.60, root, false, false);
@@ -1032,19 +1138,26 @@ export function buildHouse() {
     x: 6.27, z: 7.00, rotY: -Math.PI / 2, width: 3.12, depth: 0.52,
     doorTex: tex.wardParentsTex, loftMat: M.walnut, trimMat: M.parentsTrim, key: 'parents'
   });
-  box(0.40, 0.78, 0.60, M.parentsWard, 6.33, 0.39, 8.92);
-  box(0.42, 0.03, 0.62, M.darkMarble, 6.33, 0.80, 8.92);
-  box(0.04, 1.18, 0.54, M.mirror, 6.50, 1.44, 8.92);
-  box(0.045, 1.22, 0.58, M.parentsTrim, 6.51, 1.44, 8.92);
-  // ONLY 1 shared emerald velvet stool for BOTH foldable work desk & dressing vanity!
+  makeFurnGroup('parents_vanity', 6.33, 8.92, 0, {
+    name: 'Backlit Arched Vanity Mirror', room: "Parents' Master", w: 0.42, d: 0.62, h: 2.04, maxW: 0.62, maxD: 0.95, maxH: 2.40
+  }, g => {
+    box(0.40, 0.78, 0.60, M.parentsWard, 0, 0.39, 0, g);
+    box(0.42, 0.03, 0.62, M.darkMarble, 0, 0.80, 0, g);
+    box(0.04, 1.18, 0.54, M.mirror, 0.17, 1.44, 0, g);
+    box(0.045, 1.22, 0.58, M.parentsTrim, 0.18, 1.44, 0, g);
+  });
 
   // Royal Bed + Clickable Under-Bed Storage Drawer!
-  box(1.52, 0.34, 1.94, M.walnut, 5.02, 0.17, 6.38);
-  const pBedDrw = box(0.95, 0.22, 0.72, M.parentsWard, 4.74, 0.16, 6.62);
-  registerStorage('bedParents', pBedDrw, 'x', 4.22, 4.74);
-  box(1.46, 0.19, 1.86, M.linenWarm, 5.02, 0.43, 6.38);
-  box(1.48, 0.10, 1.22, M.parentsAccent, 5.02, 0.50, 6.70);
-  box(1.64, 1.18, 0.10, M.parentsAccent, 5.02, 0.72, 5.42);
+  makeFurnGroup('bed_parents', 5.02, 6.38, 0, {
+    name: 'Royal Bed (Under-Bed Storage)', room: "Parents' Master", w: 1.64, d: 1.94, h: 1.31, maxW: 2.05, maxD: 2.25, maxH: 1.65
+  }, g => {
+    box(1.52, 0.34, 1.94, M.walnut, 0, 0.17, 0, g);
+    const pBedDrw = box(0.95, 0.22, 0.72, M.parentsWard, -0.28, 0.16, 0.24, g);
+    registerStorage('bedParents', pBedDrw, 'x', -0.80, -0.28);
+    box(1.46, 0.19, 1.86, M.linenWarm, 0, 0.43, 0, g);
+    box(1.48, 0.10, 1.22, M.parentsAccent, 0, 0.50, 0.32, g);
+    box(1.64, 1.18, 0.10, M.parentsAccent, 0, 0.72, -0.96, g);
+  });
   box(0.03, 2.2, 0.03, M.parentsTrim, 4.18, 1.1, 5.39);
   box(0.03, 2.2, 0.03, M.parentsTrim, 5.86, 1.1, 5.39);
   [4.12, 5.88].forEach(bx => {
@@ -1065,7 +1178,10 @@ export function buildHouse() {
   tagClickable(deskLeaf, 'desk');
   deskFrame.add(deskLeaf);
   refs.deskLeaf = deskLeaf;
-  buildStool(4.02, 8.05, M.parentsAccent); // Single shared stool for desk & vanity!
+  registerFurniture('parents_desk', deskFrame, {
+    name: 'Foldable Laptop Work Desk', room: "Parents' Master", w: 0.54, d: 0.96, h: 1.16, maxW: 0.80, maxD: 1.50, maxH: 1.45
+  });
+  buildStool(4.02, 8.05, M.parentsAccent, 'parents_stool', "Parents' Master", 'Shared Desk & Vanity Stool');
 
   buildFan(4.95, FC_DROP, 7.35, 0xb48a54);
   // AC moved directly ABOVE South full-wall window for easy exterior ducting!
@@ -1077,16 +1193,24 @@ export function buildHouse() {
   box(0.52, 0.004, 1.25, M.oak, -1.92, 0.003, -0.32, root, false, true);
 
   // Low Ergonomic Double Bed + Clickable Easy-Pull Under-Bed Drawer! (Centered spaciously!)
-  box(1.56, 0.28, 1.94, M.oak, -2.92, 0.14, 0.30);
-  const gBedDrw = box(0.95, 0.20, 0.72, M.hallCab, -2.62, 0.13, 0.56);
-  registerStorage('bedGP', gBedDrw, 'x', -2.14, -2.62);
-  box(1.50, 0.016, 1.96, M.ledHouse, -2.92, 0.025, 0.30);
-  box(1.50, 0.17, 1.86, M.linenWarm, -2.92, 0.36, 0.30);
-  box(1.52, 0.09, 1.24, M.gpAccent, -2.92, 0.43, 0.60);
-  box(1.68, 0.96, 0.12, M.linenWarm, -2.92, 0.62, -0.70);
-  [-3.94, -1.90].forEach(bx => {
-    box(0.34, 0.42, 0.34, M.oak, bx, 0.21, -0.50);
-    cyl(0.075, 0.085, 0.15, M.ledHouse, bx, 0.50, -0.50, 12);
+  makeFurnGroup('bed_gp', -2.92, 0.30, 0, {
+    name: 'Low Ergonomic Bed (Senior-Safe)', room: "Grandparents' Master", w: 1.68, d: 1.94, h: 1.10, maxW: 2.05, maxD: 2.25, maxH: 1.38
+  }, g => {
+    box(1.56, 0.28, 1.94, M.oak, 0, 0.14, 0, g);
+    const gBedDrw = box(0.95, 0.20, 0.72, M.hallCab, 0.30, 0.13, 0.26, g);
+    registerStorage('bedGP', gBedDrw, 'x', 0.78, 0.30);
+    box(1.50, 0.016, 1.96, M.ledHouse, 0, 0.025, 0, g);
+    box(1.50, 0.17, 1.86, M.linenWarm, 0, 0.36, 0, g);
+    box(1.52, 0.09, 1.24, M.gpAccent, 0, 0.43, 0.30, g);
+    box(1.68, 0.96, 0.12, M.linenWarm, 0, 0.62, -1.00, g);
+  });
+  [-3.94, -1.90].forEach((bx, idx) => {
+    makeFurnGroup(`gp_nightstand_${idx}`, bx, -0.50, 0, {
+      name: `Bedside Table #${idx + 1}`, room: "Grandparents' Master", w: 0.34, d: 0.34, h: 0.58, maxW: 0.60, maxD: 0.55, maxH: 0.75
+    }, g => {
+      box(0.34, 0.42, 0.34, M.oak, 0, 0.21, 0, g);
+      cyl(0.075, 0.085, 0.15, M.ledHouse, 0, 0.50, 0, 12, g);
+    });
   });
 
   // FULL-WALL SLIDING WARDROBE ON WEST WALL (3.30 m long, NO armchair/ottoman!)
@@ -1094,9 +1218,13 @@ export function buildHouse() {
     x: -4.54, z: 1.00, rotY: Math.PI / 2, width: 3.24, depth: 0.52,
     doorTex: tex.wardGPTex, loftMat: M.hallCab, trimMat: M.brass, key: 'gp', senior: true
   });
-  box(0.40, 0.76, 0.58, M.hallCab, -4.60, 0.38, 3.04);
-  box(0.04, 1.16, 0.52, M.mirror, -4.78, 1.40, 3.04);
-  buildStool(-4.18, 3.04, M.gpAccent);
+  makeFurnGroup('gp_vanity', -4.60, 3.04, 0, {
+    name: 'Dressing Vanity & Mirror', room: "Grandparents' Master", w: 0.40, d: 0.58, h: 1.98, maxW: 0.62, maxD: 0.90, maxH: 2.35
+  }, g => {
+    box(0.40, 0.76, 0.58, M.hallCab, 0, 0.38, 0, g);
+    box(0.04, 1.16, 0.52, M.mirror, -0.18, 1.40, 0, g);
+  });
+  buildStool(-4.18, 3.04, M.gpAccent, 'gp_stool', "Grandparents' Master", 'Round Sage Vanity Stool');
 
   buildFan(-3.16, FC_DROP, 1.35, 0xd8c3a5);
   // AC moved directly ABOVE South full-wall window for easy exterior ducting!
