@@ -1,12 +1,25 @@
-import * as THREE from '../3d-viewer/vendor/three.module.js';
-import { OrbitControls } from '../3d-viewer/vendor/controls/OrbitControls.js';
-import { RENDERS_LIST } from '../3d-viewer/scene-data.js';
-import { buildHouse } from '../3d-viewer/house-builder.js';
+// Flat 2 — AI Concept Render & Live Surface Recolor Studio
+// Real photorealistic AI renders (zero 3D screenshots) with true luminance-preserving surface recoloring!
 
-const STORAGE_KEY = 'flat2_layout_state_v1';
-
-// Strictly locked rooms, exact dimensions & multi-angle V-Ray-style camera views
-const TEMPLATE_ROOMS = [
+const ROOMS = [
+  {
+    key: 'parents',
+    name: "Parents' Master",
+    dims: '3.20 × 3.98 m',
+    area: '12.74 m²',
+    locks: [
+      'Bed headboard NORTH · Foot faces SOUTH window',
+      'Full-wall sliding wardrobe + backlit vanity on EAST wall',
+      'Foldable laptop desk on WEST wall · ONLY 1 shared stool',
+      'White Split AC mounted above curved South window'
+    ],
+    concepts: [
+      { id: 'par_arch', label: 'Arch Stone & Taupe Brass', file: './renders/parents_arch_concept.jpg', sub: 'Internet Ideas stone arch + glossy taupe wardrobe (window shown angled)' },
+      { id: 'par_desk', label: 'Open Desk & Taupe Gloss', file: './renders/parents_desk_open_concept.jpg', sub: 'Foldable walnut desk open + stone arch + emerald velvet stool' },
+      { id: 'par_emerald', label: 'Royal Emerald North View', file: './renders/parents_emerald_concept.jpg', sub: 'North view: emerald headboard, arched-brass wardrobe East, desk West (AC over window shown in Concept 4)' },
+      { id: 'par_se', label: 'SE Curved Window & AC View', file: '../renders/02_parents_master_bedroom.jpg', sub: 'Exact curved-corner South window w/ AC directly above & sheer curtains' }
+    ]
+  },
   {
     key: 'living',
     name: 'Living Hall',
@@ -15,67 +28,12 @@ const TEMPLATE_ROOMS = [
     locks: [
       'TV & glass trophy tower on solid NORTH wall (no door)',
       '4-seater storage sofa on opposite SOUTH wall',
-      'Curved-edge East window with AC directly above',
-      'NW entrance door FRD (2) + Ganesh marble niche'
+      'East window w/ curtains & Split AC directly above',
+      '2 white ceiling fans · stepped track ceiling'
     ],
-    pickers: [
-      { key: 'wall', label: 'Walls' },
-      { key: 'hallCab', label: 'TV Console & Mandir' },
-      { key: 'sofaFabric', label: 'Sofa Fabric' },
-      { key: 'hallAccent', label: 'Accent & Cushions' },
-      { key: 'drapeSheer', label: 'Window Curtains' }
-    ],
-    angles: [
-      { label: 'TV & Trophy Wall (North)', pos: [3.55, 1.40, 1.02], tgt: [3.85, 1.24, -1.55] },
-      { label: 'Sofa & Window + AC', pos: [1.35, 1.42, -0.82], tgt: [4.45, 1.22, 0.55] },
-      { label: 'Arch, Swing & Dining View', pos: [4.62, 1.44, -0.35], tgt: [1.18, 1.22, 0.78] },
-      { label: 'Foyer Entry (FRD 2)', pos: [1.85, 1.42, -0.78], tgt: [0.05, 1.28, -1.25] }
-    ]
-  },
-  {
-    key: 'dining',
-    name: 'Dining & Mandir',
-    dims: '3.20 × 2.45 m',
-    area: '7.84 m²',
-    locks: [
-      'Mandir wardrobe on shared Grandparents WEST wall',
-      '2nd Hall Split AC mounted above jharokha wall',
-      'Foldable teak table + 2 Khatlo storage benches',
-      'Brass mandala chandelier centered overhead'
-    ],
-    pickers: [
-      { key: 'wall', label: 'Surrounding Walls' },
-      { key: 'wallSandstone', label: 'Jharokha Feature Wall' },
-      { key: 'hallCab', label: 'Mandir & Storage' },
-      { key: 'hallAccent', label: 'Khatlo / Accent' }
-    ],
-    angles: [
-      { label: 'Mandir Wardrobe (West Wall)', pos: [2.62, 1.42, 1.65], tgt: [0.22, 1.32, 0.90] },
-      { label: 'Foldable Dining & AC', pos: [2.85, 1.42, 2.35], tgt: [0.18, 1.22, 2.75] },
-      { label: 'Dining → Kitchen Passage', pos: [0.68, 1.44, 3.30], tgt: [3.35, 1.32, 2.45] }
-    ]
-  },
-  {
-    key: 'kitchen',
-    name: 'Parallel Kitchen',
-    dims: '3.20 × 2.30 m',
-    area: '7.36 m²',
-    locks: [
-      'Parallel dark granite counters (exact width)',
-      '3-burner gas stove · STRICTLY NO CHIMNEY',
-      'Double-door fridge at FAR EAST end by window',
-      'Chrome pull-out pantry + OTG/MW/Air-fryer tower'
-    ],
-    pickers: [
-      { key: 'kitCab', label: 'Base & Lower Cabinets' },
-      { key: 'kitLoft', label: 'Upper Lofts / Wood' },
-      { key: 'wall', label: 'Walls' },
-      { key: 'granite', label: 'Granite Counter' }
-    ],
-    angles: [
-      { label: 'Parallel View East (Fridge End)', pos: [3.60, 1.44, 2.65], tgt: [6.28, 1.26, 2.55] },
-      { label: '3-Burner Stove (No Chimney)', pos: [5.58, 1.46, 3.32], tgt: [4.55, 1.18, 1.65] },
-      { label: 'Pantry & Appliance Tower', pos: [5.62, 1.46, 1.98], tgt: [4.75, 1.24, 3.55] }
+    concepts: [
+      { id: 'liv_tpl', label: 'Fluted Oak & Track Ceiling', file: './renders/living_sofa_concept.jpg', sub: 'Exact 3D Templates finish: cream bouclé sofa, East window + AC, 2 fans' },
+      { id: 'liv_full', label: 'Full Hall, Mandir & Jhula', file: '../renders/04_living_hall.jpg', sub: 'TV North, sofa South, jaali Mandir & reversible 2-seater swing' }
     ]
   },
   {
@@ -85,45 +43,44 @@ const TEMPLATE_ROOMS = [
     area: '12.74 m²',
     locks: [
       'Bed headboard NORTH · Foot faces SOUTH window',
-      '3D Iron Man face w/ 2 color-changing LED eyes',
-      'Full-wall sliding wardrobe + mirror on WEST wall',
-      'Gaming desk EAST · Dark AC above South window'
+      'Full-wall Avengers sliding wardrobe + pull-out mirror WEST',
+      'Gaming desk & Iron Man helmet EAST',
+      'Dark Split AC directly above curved South window'
     ],
-    pickers: [
-      { key: 'wallMarvel', label: 'Walls (Steel Slate)' },
-      { key: 'marvelWard', label: 'Sliding Wardrobe' },
-      { key: 'marvelBed', label: 'Bed & Upholstery' },
-      { key: 'marvelStripe', label: 'Stripe / Metal Accent' },
-      { key: 'drapeDark', label: 'Window Curtains' }
-    ],
-    angles: [
-      { label: 'Bed & Iron Man Wall (North)', pos: [1.60, 1.46, 8.85], tgt: [1.60, 1.28, 5.55] },
-      { label: 'Wardrobe & Pull-Out Mirror (W)', pos: [2.80, 1.44, 7.65], tgt: [0.18, 1.32, 7.35] },
-      { label: 'Desk, Window & AC (South-East)', pos: [0.76, 1.44, 5.95], tgt: [2.25, 1.28, 8.88] }
+    concepts: [
+      { id: 'mar_ne', label: 'Slate Walls & AC Over Window', file: '../renders/01_marvel_bedroom.jpg', sub: 'Well-lit steel-slate walls, curved window w/ AC above, sliding wardrobe' },
+      { id: 'mar_north', label: 'North View & Avengers Ceiling', file: './renders/marvel_north_concept.jpg', sub: 'North view: wardrobe+mirror West, desk+Iron Man helmet East (AC over window shown in Concept 1)' }
     ]
   },
   {
-    key: 'parents',
-    name: "Parents' Master",
-    dims: '3.20 × 3.98 m',
-    area: '12.74 m²',
+    key: 'dining',
+    name: 'Dining & Mandir',
+    dims: '3.20 × 2.45 m',
+    area: '7.84 m²',
     locks: [
-      'Bed headboard NORTH · Foot faces SOUTH window',
-      'Full-wall wardrobe + backlit vanity on EAST wall',
-      'Foldable laptop desk WEST · ONLY 1 shared stool',
-      'White AC directly above curved South window'
+      'Mandir wardrobe beside dining on shared GP WEST wall',
+      '2nd Hall Split AC above Rajasthani jharokha wall',
+      'Foldable teak table + 2 Khatlo storage benches',
+      'Pierced-brass mandala chandelier overhead'
     ],
-    pickers: [
-      { key: 'wall', label: 'Walls' },
-      { key: 'parentsWard', label: 'Sliding Wardrobe' },
-      { key: 'parentsAccent', label: 'Headboard & Velvet' },
-      { key: 'parentsTrim', label: 'Brass / Gold Inlay' },
-      { key: 'drapeSheer', label: 'Window Curtains' }
+    concepts: [
+      { id: 'din_jha', label: 'Sandstone Jharokha & Khatlos', file: './renders/dining_jharokha_concept.jpg', sub: 'Classic Rajasthani jharokha, Pichwai art, AC above, brass chandelier' },
+      { id: 'din_mod', label: 'Modern Dining & Mandir View', file: '../renders/05_rajasthani_dining.jpg', sub: 'Foldable dining, Khatlo benches & AC beside Mandir wall' }
+    ]
+  },
+  {
+    key: 'kitchen',
+    name: 'Parallel Kitchen',
+    dims: '3.20 × 2.30 m',
+    area: '7.36 m²',
+    locks: [
+      'Parallel dark granite countertops',
+      '3-burner gas stove · STRICTLY NO CHIMNEY',
+      'Double-door fridge at FAR EAST end by window',
+      'Chrome pantry pull-out + OTG/MW/Air-fryer tower'
     ],
-    angles: [
-      { label: 'Bed & Arch Wall (North)', pos: [4.95, 1.46, 8.85], tgt: [4.95, 1.28, 5.55] },
-      { label: 'Wardrobe & Vanity (East)', pos: [3.74, 1.44, 7.65], tgt: [6.36, 1.32, 7.45] },
-      { label: 'Foldable Desk & AC (S-W)', pos: [5.85, 1.44, 5.95], tgt: [4.15, 1.28, 8.88] }
+    concepts: [
+      { id: 'kit_main', label: 'Galley East (No Chimney)', file: '../renders/06_modern_kitchen.jpg', sub: 'Fridge at far end, open Parents passage, 3-burner stove, window exhaust' }
     ]
   },
   {
@@ -132,815 +89,696 @@ const TEMPLATE_ROOMS = [
     dims: '3.32 × 4.30 m',
     area: '14.28 m²',
     locks: [
-      'Low rounded bed NORTH · Foot faces SOUTH window',
-      'Full-wall sliding wardrobe on WEST wall',
-      'NO armchairs or extra seating (wide walkway)',
-      'White AC directly above curved South window'
+      'Low ergonomic rounded bed NORTH · faces SOUTH window',
+      'Full-wall teak & sage sliding wardrobe WEST',
+      'NO armchairs or extra seating (senior-safe walkway)',
+      'White Split AC directly above South window'
     ],
-    pickers: [
-      { key: 'wall', label: 'Walls' },
-      { key: 'gpWard', label: 'Sliding Wardrobe' },
-      { key: 'gpAccent', label: 'Bed & Sage Accent' },
-      { key: 'drapeSheer', label: 'Window Curtains' }
-    ],
-    angles: [
-      { label: 'Low Bed & North Wall', pos: [-3.16, 1.46, 3.05], tgt: [-3.16, 1.22, -0.55] },
-      { label: 'Wardrobe & Loft (West)', pos: [-1.85, 1.44, 1.45], tgt: [-4.65, 1.30, 1.25] },
-      { label: 'Window, AC & Walkway', pos: [-1.95, 1.44, -0.15], tgt: [-3.75, 1.22, 3.10] }
+    concepts: [
+      { id: 'gp_main', label: 'Senior-Safe Teak & Sage', file: '../renders/03_grandparents_bedroom.jpg', sub: 'Clutter-free walkway, low rounded bed, sage wardrobe, AC over window' }
     ]
   },
   {
-    key: 'gptoilet',
-    name: 'GP Washroom',
-    dims: '1.20 × 2.15 m',
-    area: '2.58 m²',
-    locks: ['Wall-hung WC + grab bar', 'Anti-slip matte shower floor', 'Glass partition & vanity'],
-    pickers: [{ key: 'wall', label: 'Ceiling/Walls' }, { key: 'towelSage', label: 'Towel Accent' }],
-    angles: [{ label: 'Full Washroom View', pos: [-0.66, 1.48, 0.58], tgt: [-0.66, 1.12, 1.98] }]
+    key: 'foyer',
+    name: 'Entrance Foyer',
+    dims: 'FRD (2) NW Entry',
+    area: 'Lobby Door',
+    locks: [
+      'Exact NW entrance position (Label 2)',
+      'Fluted walnut door + brass geometric inlay',
+      'Backlit dark marble Ganesh niche + shoe bench'
+    ],
+    concepts: [
+      { id: 'foy_main', label: 'Fluted Walnut & Ganesh Niche', file: '../renders/07_entrance_foyer.jpg', sub: 'Smart lock main door, dark marble backlit Ganesh alcove & shoe cabinet' }
+    ]
   },
   {
-    key: 'marveltoilet',
-    name: 'Marvel Washroom',
-    dims: '2.15 × 1.25 m',
-    area: '2.69 m²',
-    locks: ['Matte black fixtures', 'Glass shower screen', 'Floating granite vanity'],
-    pickers: [{ key: 'wall', label: 'Ceiling/Walls' }, { key: 'towelCream', label: 'Towel Accent' }],
-    angles: [{ label: 'Full Washroom View', pos: [2.02, 1.46, 4.78], tgt: [0.68, 1.02, 4.18] }]
-  },
-  {
-    key: 'parentstoilet',
-    name: 'Parents Washroom',
-    dims: '2.15 × 1.25 m',
-    area: '2.69 m²',
-    locks: ['Brushed brass fittings', 'Marble wall tiles', 'Backlit LED mirror'],
-    pickers: [{ key: 'wall', label: 'Ceiling/Walls' }, { key: 'towelEmerald', label: 'Towel Accent' }],
-    angles: [{ label: 'Full Washroom View', pos: [4.75, 1.48, 4.58], tgt: [6.08, 1.12, 4.58] }]
+    key: 'washrooms',
+    name: 'All 3 Washrooms',
+    dims: 'GP · Marvel · Parents',
+    area: 'Attached Baths',
+    locks: [
+      'GP Toilet 1.20×2.15 m · grab bar + anti-slip matte floor',
+      'Marvel Toilet 2.15×1.25 m · matte black fixtures',
+      'Parents Toilet 2.15×1.25 m · brushed brass fixtures'
+    ],
+    concepts: [
+      { id: 'bath_gp', label: 'GP Washroom (1.20×2.15m)', file: '../renders/08_gp_toilet.jpg', sub: 'Senior-safe grab bar, glass shower screen & anti-slip tiles' },
+      { id: 'bath_mar', label: 'Marvel Washroom (2.15×1.25m)', file: '../renders/09_marvel_toilet.jpg', sub: 'Matte black fittings, rain shower & LED mirror vanity' },
+      { id: 'bath_par', label: 'Parents Washroom (2.15×1.25m)', file: '../renders/10_parents_toilet.jpg', sub: 'Brushed brass fixtures, marble tiles & LED vanity' }
+    ]
   }
 ];
 
-// Curated Designer Palettes inspired directly by 3D house templates & Internet Ideas!
-const PALETTES = [
-  {
-    name: 'Taupe & Bronze',
-    tag: 'From 3D Templates',
-    colors: {
-      wall: 0xf1ece5, hallCab: 0xded6ca, sofaFabric: 0xe6dfd5, hallAccent: 0xa48973,
-      wallSandstone: 0xe2d4c2, kitCab: 0xd8cfc4, kitLoft: 0x8f7d6a,
-      parentsWard: 0xd8cfc4, parentsAccent: 0x9b7e6d, parentsTrim: 0xc49a6c,
-      gpWard: 0xcfbca6, gpAccent: 0x94a395, drapeSheer: 0xf0ebe3
-    }
-  },
-  {
-    name: 'Sage & Warm Oak',
-    tag: 'From Internet Ideas',
-    colors: {
-      wall: 0xeef0ea, hallCab: 0xe5dfd3, sofaFabric: 0x7c8f7a, hallAccent: 0x5c725e,
-      wallSandstone: 0xdad6c8, kitCab: 0x6f8572, kitLoft: 0xb68b5a,
-      parentsWard: 0xe6e4dc, parentsAccent: 0x4f6f5e, parentsTrim: 0xd4af37,
-      gpWard: 0xb59168, gpAccent: 0x7e967e, drapeSheer: 0xf2f0e8
-    }
-  },
-  {
-    name: 'Walnut & Gold',
-    tag: 'Royal Classic',
-    colors: {
-      wall: 0xf4efe6, hallCab: 0xede5d7, sofaFabric: 0xd9c7ad, hallAccent: 0x9a6d38,
-      wallSandstone: 0xe0c8a8, kitCab: 0xd8ccb9, kitLoft: 0x5c3c28,
-      parentsWard: 0xe8e1d5, parentsAccent: 0x155249, parentsTrim: 0xd4af37,
-      gpWard: 0xc49a6c, gpAccent: 0x8ea08c, drapeSheer: 0xf4efe6
-    }
-  },
-  {
-    name: 'Charcoal & Teak',
-    tag: 'Modern Minimal',
-    colors: {
-      wall: 0xeaecef, hallCab: 0x3b4048, sofaFabric: 0xc9cbd0, hallAccent: 0xb47b47,
-      wallSandstone: 0xc8c3bc, kitCab: 0x31363d, kitLoft: 0xa47144,
-      parentsWard: 0x595f68, parentsAccent: 0x7b634f, parentsTrim: 0xd4af37,
-      gpWard: 0x8b6e52, gpAccent: 0x6e7c72, drapeSheer: 0xe6e8eb
-    }
-  },
-  {
-    name: 'Steel Slate Marvel',
-    tag: 'Iron Man Theme',
-    colors: {
-      wallMarvel: 0x566172, marvelWard: 0x3a404c, marvelBed: 0x1d2c44, marvelStripe: 0xb91c1c, drapeDark: 0x333c4b
-    }
-  },
-  {
-    name: 'Stark Gold & Grey',
-    tag: 'Sleek Tech',
-    colors: {
-      wallMarvel: 0x646973, marvelWard: 0x363b42, marvelBed: 0x6e1d1d, marvelStripe: 0xd4af37, drapeDark: 0x2d323a
-    }
-  }
-];
+const ALL_CONCEPTS = ROOMS.flatMap(r => r.concepts.map(c => ({ ...c, roomKey: r.key, roomName: r.name, roomDims: r.dims })));
 
-const IDEAS_MAP = [
-  {
-    tag: 'Living Hall · TV Wall',
-    title: 'Curved Marble Arch + Fluted Slats & Halo LED',
-    desc: 'Pairs a vertical fluted light-oak backdrop with a rounded grey-veined marble panel backlit by a warm LED halo and a curved-edge floating console — matches your Internet Ideas TV walls cleanly.',
-    swatches: ['#f1ece5', '#9e9589', '#ded6ca', '#a48973'],
-    lock: 'Locked on Flat 2 solid NORTH wall (no door) with tall brass trophy tower on the right.',
-    room: 'living',
-    paletteIdx: 0
-  },
-  {
-    tag: 'Living Hall · Sofa & Window',
-    title: 'Sage Rounded Console + Stepped Magnetic Track Ceiling',
-    desc: 'Combines muted sage accents, warm oak tones, white 3-blade fans, and sleek black magnetic track lighting from your 3D template folder.',
-    swatches: ['#eef0ea', '#7c8f7a', '#5c725e', '#e5dfd3'],
-    lock: 'Locked: 4-seater sofa on SOUTH wall opposite TV · East window AC directly above frame.',
-    room: 'living',
-    paletteIdx: 1
-  },
-  {
-    tag: 'Parallel Kitchen',
-    title: 'Matte Sage / Charcoal & Warm Walnut Handleless Cabinets',
-    desc: 'Clean handleless matte cabinets with warm wood lofts and under-cabinet LED strips over dark granite counters.',
-    swatches: ['#6f8572', '#b68b5a', '#2b2422', '#eef0ea'],
-    lock: 'Locked: 3-burner stove (NO chimney, window exhaust), fridge at FAR EAST end by window.',
-    room: 'kitchen',
-    paletteIdx: 1
-  },
-  {
-    tag: 'Parents’ Master',
-    title: 'Glossy Taupe Wardrobe + Circular Backlit Vanity Niche',
-    desc: 'Inspired by your glossy taupe/gold full-wall wardrobe with open lit corner shelves, circular backlit mirror, and fluted velvet ottoman, paired with a curved stone-relief arch headboard.',
-    swatches: ['#d8cfc4', '#9b7e6d', '#c49a6c', '#f1ece5'],
-    lock: 'Locked: Bed North facing South window, wardrobe East, foldable desk West, ONLY 1 shared stool.',
-    room: 'parents',
-    paletteIdx: 0
-  },
-  {
-    tag: 'Marvel Room',
-    title: 'Glowing-Eye 3D Iron Man Centerpiece + Steel Slate Walls',
-    desc: 'Brings the glowing-eye superhero wall drama from your Internet Ideas into a crisp, well-lit steel-slate Iron Man / Avengers sanctuary with matte red/gold trim.',
-    swatches: ['#566172', '#3a404c', '#1d2c44', '#b91c1c'],
-    lock: 'Locked: Bed North facing South window, full-wall wardrobe + pull-out mirror West, desk East, AC above window.',
-    room: 'marvel',
-    paletteIdx: 4
-  },
-  {
-    tag: 'Grandparents’ Master',
-    title: 'Soft Ivory, Warm Teak & Sage Senior-Safe Calm',
-    desc: 'Bright, soothing palette with rounded stone/fluted arch headboard, warm globe nightlights, and uncluttered wide walkways designed for 80-year-old comfort.',
-    swatches: ['#f4efe6', '#c49a6c', '#8ea08c', '#d8ccb9'],
-    lock: 'Locked: Low bed North facing South window, wardrobe West, AC above window, NO armchairs.',
-    room: 'grandparents',
-    paletteIdx: 2
-  }
-];
+const SWATCHES = {
+  walls: ['#f2ede4', '#dfd6c8', '#c8bcae', '#c5d0c4', '#606b7a', '#e3cdc1'],
+  cabs:  ['#6f8572', '#b5a898', '#6e4b32', '#3b4048', '#d9cbb7', '#b58c63'],
+  furn:  ['#e8e0d4', '#175c50', '#233856', '#a8553b', '#c9983c', '#525a66']
+};
 
-// ---------- Setup Three.js Renderer (crisp architectural showroom lighting) ----------
-const canvas = document.getElementById('tpl-canvas');
-const stageWrap = canvas.parentElement;
+const MOODS = {
+  none:     'none',
+  warm:     'sepia(0.16) saturate(1.12) brightness(1.02)',
+  sage:     'hue-rotate(16deg) saturate(0.76) brightness(1.03)',
+  crisp:    'contrast(1.05) brightness(1.08) saturate(0.95)',
+  taupe:    'sepia(0.10) saturate(0.84) brightness(1.01) contrast(1.03)',
+  contrast: 'contrast(1.14) brightness(0.96) saturate(1.10)'
+};
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+const FAVS_KEY = 'flat2_ai_concept_favorites_v1';
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xdfe6ee);
-
-const camera = new THREE.PerspectiveCamera(66, 1.5, 0.08, 120);
-const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true;
-controls.dampingFactor = 0.09;
-controls.rotateSpeed = -0.35;
-controls.minDistance = 0.05;
-controls.maxDistance = 4.2;
-
-// Showroom V-Ray-like bright neutral lighting
-const hemi = new THREE.HemisphereLight(0xffffff, 0x9aa3ae, 1.18);
-scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff6e8, 1.35);
-sun.position.set(10, 14, 14);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.bias = -0.0005;
-scene.add(sun);
-const fill = new THREE.DirectionalLight(0xe0ecff, 0.72);
-fill.position.set(-10, 8, -10);
-scene.add(fill);
-const bounce = new THREE.DirectionalLight(0xfff4e6, 0.42);
-bounce.position.set(0, -4, 8);
-scene.add(bounce);
-
-const { root, ceilingGroup, refs } = buildHouse();
-scene.add(root);
-ceilingGroup.visible = true;
-
-// Capture baseline furniture transforms & colors so "Use Saved Layout" can toggle cleanly
-const defaultTransforms = {};
-Object.entries(refs.furniture).forEach(([id, f]) => {
-  defaultTransforms[id] = {
-    px: f.obj.position.x, py: f.obj.position.y, pz: f.obj.position.z,
-    sx: f.obj.scale.x, sy: f.obj.scale.y, sz: f.obj.scale.z,
-    ry: f.obj.rotation.y
-  };
-});
-
-// Force doors open cleanly for bright interior visibility
-Object.values(refs.doors).forEach(d => {
-  d.open = true;
-  d.leaf.rotation.y = d.openAngle;
-});
-
-// Studio state
+// State
 const st = {
-  roomKey: 'living',
-  angleIdx: 0,
-  tone: 'warm',
-  ceiling: true,
-  floorPaper: true,
-  wardOpen: false,
-  curtainsOpen: true,
-  marvelRgb: 'ironman',
-  useSaved: true
+  roomKey: 'parents',
+  conceptIdx: 0,
+  tool: 'wand',
+  color: '#c5d0c4',
+  tolerance: 28,
+  strength: 0.72,
+  brushSize: 38,
+  preserveLum: true,
+  mood: 'none',
+  edits: [] // array of { id, kind:'wand'|'brush', color, strength, tolerance, mask:Uint8Array, label }
 };
 
-const TONES = {
-  warm: { color: 0xffd08f, emissive: 0xffc270, mult: 1.05 },
-  neutral: { color: 0xfff3e0, emissive: 0xffebd0, mult: 1.12 },
-  cool: { color: 0xe6f2ff, emissive: 0xdbeeff, mult: 1.15 }
-};
-const MARVEL_RGB = {
-  ironman: [0xef4444, 0xf59e0b, 0x38bdf8],
-  cap: [0x2563eb, 0xef4444, 0x60a5fa],
-  panther: [0xa855f7, 0x06b6d4, 0xc084fc],
-  warm: [0xffcb7a, 0xffe6b3, 0xfde68a]
-};
-
-function applyTone() {
-  const t = TONES[st.tone];
-  refs.houseLights.forEach(item => {
-    item.light.color.setHex(t.color);
-    item.light.intensity = item.baseIntensity * t.mult;
-  });
-  refs.houseEmissive.forEach(m => {
-    m.emissive.setHex(t.emissive);
-    m.emissiveIntensity = 1.35;
-  });
-}
-function applyMarvelRgb() {
-  const [c1, c2, eye] = MARVEL_RGB[st.marvelRgb];
-  refs.marvelLights[0].color.setHex(c1);
-  refs.marvelLights[1].color.setHex(c2);
-  refs.marvelEmissive[0].emissive.setHex(c1);
-  if (refs.ironmanEyesMat) {
-    refs.ironmanEyesMat.emissive.setHex(eye);
-    refs.ironmanEyesMat.color.setHex(eye).lerp(new THREE.Color(0xffffff), 0.45);
-    refs.ironmanEyeLight.color.setHex(eye);
-  }
-}
-function applyWardInstant() {
-  ['marvel', 'parents', 'gp'].forEach(k => {
-    const w = refs.wardrobes[k];
-    if (!w) return;
-    w.slideL.position.x = st.wardOpen ? w.openLX : w.closedLX;
-    w.slideR.position.x = st.wardOpen ? w.openRX : w.closedRX;
-  });
-}
-function applyCurtainsInstant() {
-  refs.curtains.forEach(c => {
-    c.open = st.curtainsOpen;
-    const s = st.curtainsOpen ? 0.22 : 1.02;
-    c.left.scale.x = s;
-    c.right.scale.x = s;
-  });
-}
-function applyFloorPaper() {
-  refs.floorMeshes.forEach(fm => {
-    fm.mesh.material.map = st.floorPaper ? fm.paperTex : fm.tileTex;
-    fm.mesh.material.roughness = st.floorPaper ? 0.52 : 0.14;
-    fm.mesh.material.needsUpdate = true;
-  });
-}
-
-function getSavedPayload() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch { return null; }
-}
-
-function applySavedLayout(useSaved) {
-  const saved = useSaved ? getSavedPayload() : null;
-  const badge = document.getElementById('saved-status');
-  if (saved) {
-    badge.textContent = 'Saved Loaded';
-    badge.classList.add('ok');
-  } else {
-    badge.textContent = 'Default';
-    badge.classList.remove('ok');
-  }
-  const delSet = new Set(saved?.deleted || []);
-  Object.entries(refs.furniture).forEach(([id, f]) => {
-    const tr = saved?.furniture?.[id] || defaultTransforms[id];
-    f.obj.position.set(tr.px, tr.py, tr.pz);
-    f.obj.scale.set(tr.sx, tr.sy, tr.sz);
-    f.obj.rotation.y = tr.ry;
-    f.obj.visible = !delSet.has(id);
-  });
-  if (saved?.colors) {
-    const c = saved.colors, m = refs.mats;
-    if (typeof c.wall === 'number') m.wall.color.setHex(c.wall);
-    if (typeof c.sofa === 'number') m.sofaFabric.color.setHex(c.sofa);
-    if (typeof c.hallAccent === 'number') m.hallAccent.color.setHex(c.hallAccent);
-    if (typeof c.hallCab === 'number') m.hallCab.color.setHex(c.hallCab);
-    if (typeof c.kitCab === 'number') m.kitCab.color.setHex(c.kitCab);
-    if (typeof c.kitLoft === 'number') m.kitLoft.color.setHex(c.kitLoft);
-    if (typeof c.wallMarvel === 'number') m.wallMarvel.color.setHex(c.wallMarvel);
-    if (typeof c.marvelBed === 'number') m.marvelBed.color.setHex(c.marvelBed);
-    if (typeof c.marvelStripe === 'number') m.marvelStripe.color.setHex(c.marvelStripe);
-    if (typeof c.marvelWard === 'number') m.marvelWard.color.setHex(c.marvelWard);
-    if (typeof c.parentsAccent === 'number') m.parentsAccent.color.setHex(c.parentsAccent);
-    if (typeof c.parentsWard === 'number') m.parentsWard.color.setHex(c.parentsWard);
-    if (typeof c.parentsTrim === 'number') m.parentsTrim.color.setHex(c.parentsTrim);
-    if (typeof c.gpAccent === 'number') m.gpAccent.color.setHex(c.gpAccent);
-    if (typeof c.gpWard === 'number') m.gpWard.color.setHex(c.gpWard);
-  }
-  renderPickers();
-}
-
-// ---------- UI Builders ----------
-const roomListEl = document.getElementById('room-list');
-const angleStripEl = document.getElementById('angle-strip');
-const pickerListEl = document.getElementById('picker-list');
-const paletteGridEl = document.getElementById('palette-grid');
+const canvas = document.getElementById('ai-canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+const stageWrap = document.getElementById('stage-wrap');
+const brushCursor = document.getElementById('brush-cursor');
 const toastEl = document.getElementById('toast');
 
-function showToast(msg, ms = 2500) {
+let baseImg = null;
+let basePixels = null; // ImageData (RGBA) at working resolution
+let workW = 0, workH = 0;
+let activeBrushMask = null;
+let painting = false;
+let comparing = false;
+
+function showToast(msg, ms = 2400) {
   toastEl.textContent = msg;
   toastEl.classList.add('show');
   clearTimeout(toastEl._t);
   toastEl._t = setTimeout(() => toastEl.classList.remove('show'), ms);
 }
 
-function getRoom() {
-  return TEMPLATE_ROOMS.find(r => r.key === st.roomKey) || TEMPLATE_ROOMS[0];
+function getRoom() { return ROOMS.find(r => r.key === st.roomKey) || ROOMS[0]; }
+function getConcept() {
+  const r = getRoom();
+  return r.concepts[Math.min(st.conceptIdx, r.concepts.length - 1)];
 }
 
-function hexOf(mat) {
-  return '#' + mat.color.getHexString().toLowerCase();
+function hexToRgb(hex) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function setAngle(idx) {
+// HSL-like luminance-preserving recolor (keeps every shadow, reflection, cove LED glow & texture!)
+function blendPixel(r, g, b, tr, tg, tb, alpha, preserveLum) {
+  if (!preserveLum) {
+    return [
+      Math.round(r * (1 - alpha) + tr * alpha),
+      Math.round(g * (1 - alpha) + tg * alpha),
+      Math.round(b * (1 - alpha) + tb * alpha)
+    ];
+  }
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const tLum = Math.max(0.08, (0.299 * tr + 0.587 * tg + 0.114 * tb) / 255);
+  // Scale target RGB toward pixel luminance gently so white walls become realistic painted walls & dark shadows stay deep
+  const scale = lum < tLum ? (lum / tLum) * 0.92 + 0.08 : 1 + (lum - tLum) * 0.72;
+  const nr = Math.max(0, Math.min(255, tr * scale));
+  const ng = Math.max(0, Math.min(255, tg * scale));
+  const nb = Math.max(0, Math.min(255, tb * scale));
+  // Softly mix real specular highlights near pure white
+  const hiMix = lum > 0.88 ? (lum - 0.88) / 0.12 * 0.55 : 0;
+  const fr = nr * (1 - hiMix) + r * hiMix;
+  const fg = ng * (1 - hiMix) + g * hiMix;
+  const fb = nb * (1 - hiMix) + b * hiMix;
+  return [
+    Math.round(r * (1 - alpha) + fr * alpha),
+    Math.round(g * (1 - alpha) + fg * alpha),
+    Math.round(b * (1 - alpha) + fb * alpha)
+  ];
+}
+
+function redrawCanvas(previewOriginal = false) {
+  if (!baseImg || !basePixels) return;
+  if (previewOriginal || (st.edits.length === 0 && !activeBrushMask && st.mood === 'none')) {
+    ctx.filter = 'none';
+    ctx.drawImage(baseImg, 0, 0, workW, workH);
+    return;
+  }
+  const out = new ImageData(new Uint8ClampedArray(basePixels.data), workW, workH);
+  const d = out.data;
+
+  // Apply committed edits in order
+  st.edits.forEach(ed => {
+    const [tr, tg, tb] = hexToRgb(ed.color);
+    const m = ed.mask;
+    for (let i = 0; i < m.length; i++) {
+      const w = m[i];
+      if (w === 0) continue;
+      const a = (w / 255) * ed.strength;
+      const p = i * 4;
+      const [nr, ng, nb] = blendPixel(d[p], d[p + 1], d[p + 2], tr, tg, tb, a, st.preserveLum);
+      d[p] = nr; d[p + 1] = ng; d[p + 2] = nb;
+    }
+  });
+
+  // Live brush stroke preview
+  if (activeBrushMask) {
+    const [tr, tg, tb] = hexToRgb(st.color);
+    for (let i = 0; i < activeBrushMask.length; i++) {
+      const w = activeBrushMask[i];
+      if (w === 0) continue;
+      const a = (w / 255) * st.strength;
+      const p = i * 4;
+      const [nr, ng, nb] = blendPixel(d[p], d[p + 1], d[p + 2], tr, tg, tb, a, st.preserveLum);
+      d[p] = nr; d[p + 1] = ng; d[p + 2] = nb;
+    }
+  }
+
+  if (st.mood === 'none') {
+    ctx.filter = 'none';
+    ctx.putImageData(out, 0, 0);
+  } else {
+    const tmp = document.createElement('canvas');
+    tmp.width = workW; tmp.height = workH;
+    tmp.getContext('2d').putImageData(out, 0, 0);
+    ctx.clearRect(0, 0, workW, workH);
+    ctx.filter = MOODS[st.mood] || 'none';
+    ctx.drawImage(tmp, 0, 0);
+    ctx.filter = 'none';
+  }
+}
+
+// Fast flood-fill magic wand with soft 1px feather edge (runs in ~15-30ms on 1100px canvas!)
+function runMagicWand(sx, sy) {
+  if (!basePixels) return null;
+  const x0 = Math.max(0, Math.min(workW - 1, Math.round(sx)));
+  const y0 = Math.max(0, Math.min(workH - 1, Math.round(sy)));
+  const data = basePixels.data;
+  const seedIdx = (y0 * workW + x0) * 4;
+  const sr = data[seedIdx], sg = data[seedIdx + 1], sb = data[seedIdx + 2];
+  const tol = st.tolerance * 2.15;
+  const tolSq = tol * tol;
+
+  const visited = new Uint8Array(workW * workH);
+  const mask = new Uint8Array(workW * workH);
+  const stack = new Int32Array(workW * workH);
+  let sp = 0;
+  stack[sp++] = y0 * workW + x0;
+  visited[y0 * workW + x0] = 1;
+
+  let count = 0;
+  while (sp > 0) {
+    const idx = stack[--sp];
+    const p = idx * 4;
+    const dr = data[p] - sr;
+    const dg = data[p + 1] - sg;
+    const db = data[p + 2] - sb;
+    const distSq = dr * dr + dg * dg + db * db;
+    if (distSq <= tolSq) {
+      // Soft falloff near threshold edge
+      const ratio = Math.sqrt(distSq) / tol;
+      mask[idx] = ratio < 0.72 ? 255 : Math.round(255 * (1 - (ratio - 0.72) / 0.28));
+      count++;
+      const x = idx % workW;
+      const y = (idx - x) / workW;
+      if (x > 0 && !visited[idx - 1]) { visited[idx - 1] = 1; stack[sp++] = idx - 1; }
+      if (x < workW - 1 && !visited[idx + 1]) { visited[idx + 1] = 1; stack[sp++] = idx + 1; }
+      if (y > 0 && !visited[idx - workW]) { visited[idx - workW] = 1; stack[sp++] = idx - workW; }
+      if (y < workH - 1 && !visited[idx + workW]) { visited[idx + workW] = 1; stack[sp++] = idx + workW; }
+    }
+  }
+  return count > 25 ? mask : null;
+}
+
+function paintBrushAt(cx, cy, radius) {
+  if (!activeBrushMask) activeBrushMask = new Uint8Array(workW * workH);
+  const r2 = radius * radius;
+  const minX = Math.max(0, Math.floor(cx - radius));
+  const maxX = Math.min(workW - 1, Math.ceil(cx + radius));
+  const minY = Math.max(0, Math.floor(cy - radius));
+  const maxY = Math.min(workH - 1, Math.ceil(cy + radius));
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if (d2 <= r2) {
+        const falloff = Math.round(255 * Math.pow(1 - Math.sqrt(d2) / radius, 0.75));
+        const i = y * workW + x;
+        if (falloff > activeBrushMask[i]) activeBrushMask[i] = falloff;
+      }
+    }
+  }
+}
+
+function canvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * workW,
+    y: ((e.clientY - rect.top) / rect.height) * workH
+  };
+}
+
+// Pointer Interactions
+canvas.addEventListener('pointerdown', e => {
+  if (!basePixels) return;
+  const { x, y } = canvasCoords(e);
+  if (st.tool === 'wand') {
+    const mask = runMagicWand(x, y);
+    if (!mask) { showToast('Surface too small — try raising Tolerance'); return; }
+    st.edits.push({
+      id: Date.now() + Math.random(),
+      kind: 'wand',
+      label: `Surface ${st.edits.length + 1}`,
+      color: st.color,
+      strength: st.strength,
+      tolerance: st.tolerance,
+      mask
+    });
+    renderLayers();
+    redrawCanvas();
+  } else if (st.tool === 'brush') {
+    painting = true;
+    activeBrushMask = new Uint8Array(workW * workH);
+    paintBrushAt(x, y, st.brushSize);
+    redrawCanvas();
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (st.tool === 'brush') {
+    const rect = canvas.getBoundingClientRect();
+    const scale = rect.width / Math.max(1, workW);
+    const sz = st.brushSize * 2 * scale;
+    brushCursor.classList.remove('hidden');
+    brushCursor.style.width = `${sz}px`;
+    brushCursor.style.height = `${sz}px`;
+    brushCursor.style.left = `${e.clientX}px`;
+    brushCursor.style.top = `${e.clientY}px`;
+  } else {
+    brushCursor.classList.add('hidden');
+  }
+  if (painting && st.tool === 'brush') {
+    const { x, y } = canvasCoords(e);
+    paintBrushAt(x, y, st.brushSize);
+    redrawCanvas();
+  }
+});
+
+function finishBrush() {
+  if (!painting) return;
+  painting = false;
+  if (activeBrushMask) {
+    st.edits.push({
+      id: Date.now() + Math.random(),
+      kind: 'brush',
+      label: `Brush ${st.edits.length + 1}`,
+      color: st.color,
+      strength: st.strength,
+      mask: activeBrushMask
+    });
+    activeBrushMask = null;
+    renderLayers();
+    redrawCanvas();
+  }
+}
+window.addEventListener('pointerup', finishBrush);
+canvas.addEventListener('pointerleave', () => brushCursor.classList.add('hidden'));
+
+// Load selected AI Concept render cleanly
+function loadConceptImage() {
   const room = getRoom();
-  st.angleIdx = Math.max(0, Math.min(room.angles.length - 1, idx));
-  const a = room.angles[st.angleIdx];
-  camera.position.set(...a.pos);
-  const dir = new THREE.Vector3(...a.tgt).sub(camera.position).normalize();
-  controls.target.copy(camera.position).add(dir.multiplyScalar(0.28));
-  controls.update();
+  const concept = getConcept();
   document.getElementById('badge-room').textContent = room.name;
   document.getElementById('badge-dim').textContent = room.dims;
-  document.getElementById('badge-angle').textContent = a.label;
-  angleStripEl.querySelectorAll('.angle-pill').forEach((el, i) => el.classList.toggle('active', i === st.angleIdx));
+  document.getElementById('badge-concept').textContent = concept.label;
+  document.getElementById('cbar-room').textContent = room.name;
+  document.getElementById('cbar-count').textContent = String(room.concepts.length);
+  document.getElementById('concept-strip').querySelectorAll('.concept-thumb').forEach((el, i) => el.classList.toggle('active', i === st.conceptIdx));
+
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    baseImg = img;
+    const maxW = 1160;
+    const scale = Math.min(1, maxW / img.naturalWidth);
+    workW = Math.round(img.naturalWidth * scale);
+    workH = Math.round(img.naturalHeight * scale);
+    canvas.width = workW;
+    canvas.height = workH;
+    ctx.filter = 'none';
+    ctx.drawImage(img, 0, 0, workW, workH);
+    basePixels = ctx.getImageData(0, 0, workW, workH);
+    st.edits = [];
+    activeBrushMask = null;
+    renderLayers();
+    redrawCanvas();
+  };
+  img.src = concept.file;
 }
 
-function renderPickers() {
-  const room = getRoom();
-  pickerListEl.innerHTML = '';
-  room.pickers.forEach(p => {
-    const mat = refs.mats[p.key];
-    if (!mat) return;
-    const h = hexOf(mat);
-    const row = document.createElement('div');
-    row.className = 'pk-row';
-    row.innerHTML = `<span>${p.label}</span><div class="pk-right"><span class="pk-hex">${h}</span><input type="color" value="${h}" aria-label="${p.label}" /></div>`;
-    const inp = row.querySelector('input');
-    const hexLbl = row.querySelector('.pk-hex');
-    inp.addEventListener('input', e => {
-      mat.color.set(e.target.value);
-      hexLbl.textContent = e.target.value.toLowerCase();
-    });
-    pickerListEl.appendChild(row);
-  });
-}
-
-function selectRoom(key) {
+function selectRoom(key, conceptIdx = 0) {
   st.roomKey = key;
-  st.angleIdx = 0;
+  st.conceptIdx = conceptIdx;
   const room = getRoom();
-  roomListEl.querySelectorAll('.room-item').forEach(b => b.classList.toggle('active', b.dataset.room === key));
+  document.getElementById('room-list').querySelectorAll('.room-item').forEach(b => b.classList.toggle('active', b.dataset.room === key));
   document.getElementById('room-locks').innerHTML = room.locks.map(l => `<li>${l}</li>`).join('');
-  document.getElementById('angle-count').textContent = String(room.angles.length);
-  document.getElementById('marvel-rgb-wrap').classList.toggle('hidden', key !== 'marvel');
-  angleStripEl.innerHTML = '';
-  room.angles.forEach((a, i) => {
+  const strip = document.getElementById('concept-strip');
+  strip.innerHTML = '';
+  room.concepts.forEach((c, i) => {
     const btn = document.createElement('button');
-    btn.className = 'angle-pill' + (i === 0 ? ' active' : '');
-    btn.innerHTML = `<span class="an-num">Angle ${i + 1}</span><span class="an-lbl">${a.label}</span>`;
-    btn.addEventListener('click', () => setAngle(i));
-    angleStripEl.appendChild(btn);
+    btn.className = 'concept-thumb' + (i === conceptIdx ? ' active' : '');
+    btn.title = c.sub;
+    btn.innerHTML = `<img src="${c.file}" alt="${c.label}" loading="lazy" /><span>${c.label}</span>`;
+    btn.addEventListener('click', () => { st.conceptIdx = i; loadConceptImage(); });
+    strip.appendChild(btn);
   });
-  renderPickers();
-  setAngle(0);
+  loadConceptImage();
 }
 
-// Room selector buttons
-TEMPLATE_ROOMS.forEach(r => {
+function renderLayers() {
+  const list = document.getElementById('layer-list');
+  document.getElementById('layer-count').textContent = String(st.edits.length);
+  if (!st.edits.length) {
+    list.innerHTML = '<div class="empty-mini">Click a surface on the image to paint your first color.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  st.edits.slice().reverse().forEach(ed => {
+    const row = document.createElement('div');
+    row.className = 'layer-row';
+    row.innerHTML = `
+      <div class="layer-left">
+        <span class="layer-dot" style="background:${ed.color}"></span>
+        <span>${ed.label} · ${ed.color.toUpperCase()} (${Math.round(ed.strength * 100)}%)</span>
+      </div>
+      <button class="layer-del" title="Remove edit">&times;</button>`;
+    row.querySelector('.layer-del').addEventListener('click', () => {
+      st.edits = st.edits.filter(x => x.id !== ed.id);
+      renderLayers();
+      redrawCanvas();
+    });
+    list.appendChild(row);
+  });
+}
+
+// Build Swatches
+function setActiveColor(hex) {
+  st.color = hex.toLowerCase();
+  document.getElementById('active-color').value = st.color;
+  document.getElementById('active-hex').textContent = st.color.toUpperCase();
+  document.querySelectorAll('.sw-btn').forEach(b => b.classList.toggle('active', b.dataset.hex === st.color));
+}
+function fillSwatches(elId, arr) {
+  const el = document.getElementById(elId);
+  arr.forEach(hex => {
+    const b = document.createElement('button');
+    b.className = 'sw-btn';
+    b.style.background = hex;
+    b.dataset.hex = hex.toLowerCase();
+    b.title = hex.toUpperCase();
+    b.addEventListener('click', () => setActiveColor(hex));
+    el.appendChild(b);
+  });
+}
+fillSwatches('sw-walls', SWATCHES.walls);
+fillSwatches('sw-cabs', SWATCHES.cabs);
+fillSwatches('sw-furn', SWATCHES.furn);
+setActiveColor('#c5d0c4');
+document.getElementById('active-color').addEventListener('input', e => setActiveColor(e.target.value));
+
+// Room List
+const roomListEl = document.getElementById('room-list');
+ROOMS.forEach(r => {
   const b = document.createElement('button');
   b.className = 'room-item';
   b.dataset.room = r.key;
-  b.innerHTML = `<div><span class="rn">${r.name}</span><span class="rd">${r.dims} &middot; ${r.area}</span></div><span class="ra">${r.angles.length} views</span>`;
+  b.innerHTML = `<div><span class="rn">${r.name}</span><span class="rd">${r.dims} &middot; ${r.area}</span></div><span class="ra">${r.concepts.length} AI</span>`;
   b.addEventListener('click', () => selectRoom(r.key));
   roomListEl.appendChild(b);
 });
 
-// Palette cards
-PALETTES.forEach((pal, idx) => {
-  const vals = Object.values(pal.colors).slice(0, 4).map(v => '#' + v.toString(16).padStart(6, '0'));
-  const card = document.createElement('button');
-  card.className = 'pal-card';
-  card.title = pal.tag;
-  card.innerHTML = `<div class="pal-dots">${vals.map(c => `<i style="background:${c}"></i>`).join('')}</div><span class="pal-name">${pal.name}</span>`;
-  card.addEventListener('click', () => applyPalette(idx));
-  paletteGridEl.appendChild(card);
-});
-
-function applyPalette(idx) {
-  const pal = PALETTES[idx];
-  if (!pal) return;
-  paletteGridEl.querySelectorAll('.pal-card').forEach((c, i) => c.classList.toggle('active', i === idx));
-  Object.entries(pal.colors).forEach(([k, hex]) => {
-    if (refs.mats[k]) refs.mats[k].color.setHex(hex);
-  });
-  renderPickers();
-  showToast(`Applied palette: ${pal.name}`, 1800);
-}
-
-// Controls wiring
-document.getElementById('chk-use-saved').addEventListener('change', e => {
-  st.useSaved = e.target.checked;
-  applySavedLayout(st.useSaved);
-  showToast(st.useSaved ? 'Loaded saved layout from 3D Walkthrough' : 'Reset to default Flat 2 layout');
-});
-document.getElementById('btn-reset-angle').addEventListener('click', () => setAngle(st.angleIdx));
-canvas.addEventListener('dblclick', () => setAngle(st.angleIdx));
-
-document.querySelectorAll('#tone-row .seg-btn').forEach(b => {
+// Tool Buttons & Sliders
+document.querySelectorAll('.tool-btn').forEach(b => {
   b.addEventListener('click', () => {
-    document.querySelectorAll('#tone-row .seg-btn').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    st.tone = b.dataset.tone;
-    applyTone();
+    st.tool = b.dataset.tool;
+    document.querySelectorAll('.tool-btn').forEach(x => x.classList.toggle('active', x === b));
+    document.getElementById('brush-size-row').classList.toggle('hidden', st.tool !== 'brush');
+    document.getElementById('stage-hint').textContent = st.tool === 'wand'
+      ? 'Click directly on any wall, wardrobe, sofa, or bed on the AI photo to recolor it'
+      : 'Drag gently across any wall, cabinet door, or furniture piece to paint it';
   });
 });
-document.querySelectorAll('#marvel-rgb-row .rgb-btn').forEach(b => {
+
+document.getElementById('rng-tol').addEventListener('input', e => {
+  st.tolerance = Number(e.target.value);
+  document.getElementById('val-tol').textContent = e.target.value;
+});
+document.getElementById('rng-str').addEventListener('input', e => {
+  st.strength = Number(e.target.value) / 100;
+  document.getElementById('val-str').textContent = `${e.target.value}%`;
+});
+document.getElementById('rng-bsize').addEventListener('input', e => {
+  st.brushSize = Number(e.target.value);
+  document.getElementById('val-bsize').textContent = `${e.target.value}px`;
+});
+document.getElementById('chk-preserve-lum').addEventListener('change', e => {
+  st.preserveLum = e.target.checked;
+  redrawCanvas();
+});
+
+document.querySelectorAll('#mood-grid .mood-btn').forEach(b => {
   b.addEventListener('click', () => {
-    document.querySelectorAll('#marvel-rgb-row .rgb-btn').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    st.marvelRgb = b.dataset.rgb;
-    applyMarvelRgb();
+    st.mood = b.dataset.mood;
+    document.querySelectorAll('#mood-grid .mood-btn').forEach(x => x.classList.toggle('active', x === b));
+    redrawCanvas();
   });
 });
 
-document.getElementById('tog-ceiling').addEventListener('click', e => {
-  st.ceiling = !st.ceiling;
-  ceilingGroup.visible = st.ceiling;
-  e.target.classList.toggle('active', st.ceiling);
-  e.target.textContent = st.ceiling ? 'Ceiling: ON' : 'Ceiling: Cut';
+const cmpBtn = document.getElementById('btn-compare');
+cmpBtn.addEventListener('pointerdown', () => { comparing = true; redrawCanvas(true); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => {
+  cmpBtn.addEventListener(ev, () => { if (comparing) { comparing = false; redrawCanvas(false); } });
 });
-document.getElementById('tog-floorpaper').addEventListener('click', e => {
-  st.floorPaper = !st.floorPaper;
-  applyFloorPaper();
-  e.target.classList.toggle('active', st.floorPaper);
-  e.target.textContent = st.floorPaper ? 'Floor Paper' : 'Plain Tiles';
+document.getElementById('btn-undo').addEventListener('click', () => {
+  if (!st.edits.length) return;
+  st.edits.pop();
+  renderLayers();
+  redrawCanvas();
 });
-document.getElementById('tog-ward-open').addEventListener('click', e => {
-  st.wardOpen = !st.wardOpen;
-  applyWardInstant();
-  e.target.classList.toggle('active', st.wardOpen);
-  e.target.textContent = st.wardOpen ? 'Wardrobes: Open' : 'Wardrobes: Closed';
+document.getElementById('btn-reset-img').addEventListener('click', () => {
+  st.edits = [];
+  st.mood = 'none';
+  document.querySelectorAll('#mood-grid .mood-btn').forEach(x => x.classList.toggle('active', x.dataset.mood === 'none'));
+  renderLayers();
+  redrawCanvas();
+  showToast('Reset to original AI render');
 });
-document.getElementById('tog-curtains').addEventListener('click', e => {
-  st.curtainsOpen = !st.curtainsOpen;
-  applyCurtainsInstant();
-  e.target.classList.toggle('active', st.curtainsOpen);
-  e.target.textContent = st.curtainsOpen ? 'Curtains: Open' : 'Curtains: Closed';
-});
-
-// Save customized colors back into shared 3D Walkthrough localStorage!
-document.getElementById('btn-save-colors').addEventListener('click', () => {
-  try {
-    const saved = getSavedPayload() || { version: 1, furniture: {}, deleted: [], state: {}, doors: {}, storages: {}, curtains: {} };
-    const m = refs.mats;
-    saved.savedAt = new Date().toISOString();
-    saved.colors = {
-      wall: m.wall.color.getHex(),
-      sofa: m.sofaFabric.color.getHex(),
-      hallAccent: m.hallAccent.color.getHex(),
-      hallCab: m.hallCab.color.getHex(),
-      kitCab: m.kitCab.color.getHex(),
-      kitLoft: m.kitLoft.color.getHex(),
-      wallMarvel: m.wallMarvel.color.getHex(),
-      marvelBed: m.marvelBed.color.getHex(),
-      marvelStripe: m.marvelStripe.color.getHex(),
-      marvelWard: m.marvelWard.color.getHex(),
-      parentsAccent: m.parentsAccent.color.getHex(),
-      parentsWard: m.parentsWard.color.getHex(),
-      parentsTrim: m.parentsTrim.color.getHex(),
-      gpAccent: m.gpAccent.color.getHex(),
-      gpWard: m.gpWard.color.getHex()
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-    document.getElementById('saved-status').textContent = 'Colors Saved';
-    document.getElementById('saved-status').classList.add('ok');
-    showToast('Colors saved! Open 3D Walkthrough to see them synced.', 2800);
-  } catch (err) {
-    showToast('Could not save colors in this browser');
-  }
+document.getElementById('btn-next-concept').addEventListener('click', () => {
+  const r = getRoom();
+  if (r.concepts.length < 2) { showToast(`Only 1 AI render currently in ${r.name} — try recoloring it!`, 2600); return; }
+  st.conceptIdx = (st.conceptIdx + 1) % r.concepts.length;
+  loadConceptImage();
 });
 
-// ---------- High-Res Exact-Format Template Downloads ----------
-function getFormatSpec() {
-  const v = document.getElementById('dl-format').value;
-  if (v === '169_jpg') return { w: 1800, h: 1013, mime: 'image/jpeg', ext: 'jpg', q: 0.94 };
-  if (v === '1080_png') return { w: 1920, h: 1080, mime: 'image/png', ext: 'png', q: 1.0 };
-  return { w: 1600, h: 1069, mime: 'image/jpeg', ext: 'jpg', q: 0.94 };
-}
+// ---------- Export / Download with Optional Room Dims & Swatch Footer ----------
+function buildExportCanvas(fmtVal, addFooter) {
+  const room = getRoom();
+  const concept = getConcept();
+  let W = baseImg.naturalWidth, H = baseImg.naturalHeight;
+  let mime = 'image/jpeg', ext = 'jpg', q = 0.94;
+  if (fmtVal === '32_jpg') { W = 1600; H = 1069; }
+  else if (fmtVal === '169_jpg') { W = 1800; H = 1013; }
+  else if (fmtVal === 'orig_png') { mime = 'image/png'; ext = 'png'; q = 1.0; }
 
-function drawFooter(ctx, W, H, room, angleLabel) {
-  const barH = Math.round(H * 0.085);
-  ctx.fillStyle = 'rgba(13, 18, 26, 0.92)';
-  ctx.fillRect(0, H - barH, W, barH);
-  ctx.fillStyle = '#f59e0b';
-  ctx.fillRect(0, H - barH, W, 3);
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = `700 ${Math.round(barH * 0.31)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-  ctx.fillText(`FLAT 2 · ${room.name.toUpperCase()}  (${room.dims})`, 28, H - barH + Math.round(barH * 0.44));
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = `500 ${Math.round(barH * 0.22)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-  ctx.fillText(`${angleLabel}  ·  Strict base layout locked to Flat 2 3D model`, 28, H - barH + Math.round(barH * 0.77));
-
-  // Color swatch chips on the right side
-  const chips = room.pickers.slice(0, 5);
-  let rx = W - 28;
-  chips.slice().reverse().forEach(p => {
-    const mat = refs.mats[p.key];
-    if (!mat) return;
-    const h = hexOf(mat);
-    const chipW = 36, chipH = 26;
-    rx -= chipW;
-    ctx.fillStyle = h;
-    ctx.fillRect(rx, H - barH + Math.round((barH - chipH) / 2) - 6, chipW, chipH);
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(rx, H - barH + Math.round((barH - chipH) / 2) - 6, chipW, chipH);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '600 10px monospace';
-    ctx.fillText(h.toUpperCase(), rx - 4, H - 10);
-    rx -= 18;
-  });
-}
-
-function renderOffscreen(w, h) {
-  const prevW = canvas.clientWidth, prevH = canvas.clientHeight;
-  const prevAspect = camera.aspect;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
   const out = document.createElement('canvas');
-  out.width = w; out.height = h;
-  out.getContext('2d').drawImage(canvas, 0, 0, w, h);
-  renderer.setSize(prevW, prevH, false);
-  camera.aspect = prevAspect;
-  camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
-  return out;
+  out.width = W; out.height = H;
+  const ox = out.getContext('2d');
+  // Cover-fit canvas cleanly
+  const srcRatio = canvas.width / canvas.height;
+  const dstRatio = W / H;
+  let sx = 0, sy = 0, sw = canvas.width, sh = canvas.height;
+  if (srcRatio > dstRatio) { sw = canvas.height * dstRatio; sx = (canvas.width - sw) / 2; }
+  else { sh = canvas.width / dstRatio; sy = (canvas.height - sh) / 2; }
+  ox.drawImage(canvas, sx, sy, sw, sh, 0, 0, W, H);
+
+  if (addFooter) {
+    const barH = Math.round(H * 0.082);
+    ox.fillStyle = 'rgba(13, 18, 26, 0.92)';
+    ox.fillRect(0, H - barH, W, barH);
+    ox.fillStyle = '#f59e0b';
+    ox.fillRect(0, H - barH, W, 3);
+    ox.fillStyle = '#f8fafc';
+    ox.font = `700 ${Math.round(barH * 0.30)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ox.fillText(`FLAT 2 · ${room.name.toUpperCase()}  (${room.dims})`, 26, H - barH + Math.round(barH * 0.44));
+    ox.fillStyle = '#cbd5e1';
+    ox.font = `500 ${Math.round(barH * 0.21)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ox.fillText(`${concept.label}  ·  AI Concept · Mood: ${st.mood}`, 26, H - barH + Math.round(barH * 0.77));
+
+    // Unique applied color chips
+    const uniqueCols = Array.from(new Set(st.edits.map(e => e.color.toUpperCase()))).slice(0, 6);
+    let rx = W - 26;
+    uniqueCols.reverse().forEach(hex => {
+      rx -= 44;
+      ox.fillStyle = hex;
+      ox.fillRect(rx, H - barH + Math.round(barH * 0.20), 44, Math.round(barH * 0.42));
+      ox.strokeStyle = 'rgba(255,255,255,0.45)';
+      ox.lineWidth = 1.5;
+      ox.strokeRect(rx, H - barH + Math.round(barH * 0.20), 44, Math.round(barH * 0.42));
+      ox.fillStyle = '#cbd5e1';
+      ox.font = '600 10px monospace';
+      ox.fillText(hex, rx - 1, H - Math.round(barH * 0.14));
+      rx -= 14;
+    });
+  }
+  return { out, mime, ext, q, W, H };
 }
 
-function triggerDownload(dataUrl, filename) {
+function triggerDownload(url, name) {
   const a = document.createElement('a');
-  a.href = dataUrl;
-  a.download = filename;
-  a.click();
+  a.href = url; a.download = name; a.click();
 }
 
-const busyOverlay = document.getElementById('busy-overlay');
-document.getElementById('btn-dl-single').addEventListener('click', () => {
-  const room = getRoom();
-  const angle = room.angles[st.angleIdx];
-  const spec = getFormatSpec();
+document.getElementById('btn-download').addEventListener('click', () => {
+  if (!baseImg) return;
+  const fmtVal = document.getElementById('dl-format').value;
   const addFooter = document.getElementById('chk-footer').checked;
-  busyOverlay.classList.remove('hidden');
-  setTimeout(() => {
-    try {
-      const snap = renderOffscreen(spec.w, spec.h);
-      if (addFooter) drawFooter(snap.getContext('2d'), spec.w, spec.h, room, angle.label);
-      const slug = `${room.key}_angle${st.angleIdx + 1}_${spec.w}x${spec.h}.${spec.ext}`;
-      triggerDownload(snap.toDataURL(spec.mime, spec.q), `Flat2_${slug}`);
-      showToast(`Downloaded Flat2_${slug}`, 2600);
-    } finally {
-      busyOverlay.classList.add('hidden');
-    }
-  }, 40);
+  const { out, mime, ext, q, W, H } = buildExportCanvas(fmtVal, addFooter);
+  const name = `Flat2_${getRoom().key}_${getConcept().id}_${W}x${H}.${ext}`;
+  triggerDownload(out.toDataURL(mime, q), name);
+  showToast(`Downloaded ${name}`, 2600);
 });
 
-document.getElementById('btn-dl-board').addEventListener('click', () => {
-  const room = getRoom();
-  const savedIdx = st.angleIdx;
-  const savedPos = camera.position.clone();
-  const savedTgt = controls.target.clone();
-  busyOverlay.classList.remove('hidden');
-  setTimeout(() => {
-    try {
-      const angles = room.angles.slice(0, 4);
-      const W = 2400, H = 1480;
-      const board = document.createElement('canvas');
-      board.width = W; board.height = H;
-      const ctx = board.getContext('2d');
-      ctx.fillStyle = '#0f151e';
-      ctx.fillRect(0, 0, W, H);
-
-      // Header
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '700 38px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText(`FLAT 2 — ${room.name.toUpperCase()} (${room.dims} · ${room.area})`, 48, 66);
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '500 20px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillText(`Exact base layout locked · ${room.locks.slice(0, 2).join(' · ')}`, 48, 100);
-
-      // Render multi-angle grid
-      const cols = angles.length === 1 ? 1 : 2;
-      const rows = angles.length <= 2 ? 1 : 2;
-      const pad = 32, topY = 128, botH = 112;
-      const cellW = Math.floor((W - pad * (cols + 1)) / cols);
-      const cellH = Math.floor((H - topY - botH - pad * (rows + 1)) / rows);
-
-      angles.forEach((a, i) => {
-        camera.position.set(...a.pos);
-        const dir = new THREE.Vector3(...a.tgt).sub(camera.position).normalize();
-        controls.target.copy(camera.position).add(dir.multiplyScalar(0.28));
-        controls.update();
-        const snap = renderOffscreen(cellW, cellH);
-        const c = i % cols, r = Math.floor(i / cols);
-        const x = pad + c * (cellW + pad);
-        const y = topY + pad + r * (cellH + pad);
-        ctx.drawImage(snap, x, y, cellW, cellH);
-        ctx.fillStyle = 'rgba(11,15,22,0.78)';
-        ctx.fillRect(x + 12, y + 12, Math.min(cellW - 24, 380), 34);
-        ctx.fillStyle = '#fde68a';
-        ctx.font = '600 17px -apple-system, sans-serif';
-        ctx.fillText(`Angle ${i + 1} · ${a.label}`, x + 22, y + 35);
-      });
-
-      drawFooter(ctx, W, H, room, 'Multi-Angle Contractor Template Board');
-      triggerDownload(board.toDataURL('image/jpeg', 0.93), `Flat2_${room.key}_Board_2400x1480.jpg`);
-      showToast(`Downloaded Flat2_${room.key}_Board_2400x1480.jpg`, 2800);
-    } finally {
-      st.angleIdx = savedIdx;
-      camera.position.copy(savedPos);
-      controls.target.copy(savedTgt);
-      controls.update();
-      busyOverlay.classList.add('hidden');
-    }
-  }, 50);
+// ---------- Favorites (Saved in Browser localStorage!) ----------
+function loadFavs() {
+  try { return JSON.parse(localStorage.getItem(FAVS_KEY) || '[]'); } catch { return []; }
+}
+function saveFavs(arr) {
+  try { localStorage.setItem(FAVS_KEY, JSON.stringify(arr)); } catch { showToast('Browser storage full — download the image directly!'); }
+  updateFavBadge();
+}
+function updateFavBadge() {
+  const n = loadFavs().length;
+  const el = document.getElementById('fav-cnt');
+  el.textContent = String(n);
+  el.classList.toggle('hidden', n === 0);
+}
+document.getElementById('btn-save-fav').addEventListener('click', () => {
+  if (!baseImg) return;
+  const { out } = buildExportCanvas('32_jpg', true);
+  // Save crisp compact thumbnail + full-res preview within localStorage limits
+  const thumb = document.createElement('canvas');
+  thumb.width = 760; thumb.height = Math.round((760 / out.width) * out.height);
+  thumb.getContext('2d').drawImage(out, 0, 0, thumb.width, thumb.height);
+  const favs = loadFavs();
+  favs.unshift({
+    id: Date.now(),
+    room: getRoom().name,
+    dims: getRoom().dims,
+    label: getConcept().label,
+    mood: st.mood,
+    colors: Array.from(new Set(st.edits.map(e => e.color.toUpperCase()))),
+    dataUrl: thumb.toDataURL('image/jpeg', 0.85)
+  });
+  saveFavs(favs.slice(0, 12));
+  renderFavs();
+  showToast('Saved to Favorites tab ★', 2200);
 });
 
-// ---------- Tabs ----------
+function renderFavs() {
+  const grid = document.getElementById('favs-grid');
+  const favs = loadFavs();
+  if (!favs.length) {
+    grid.innerHTML = '<div class="empty-grid glass">No favorites saved yet. Recolor any AI concept in the Studio and click <strong>★ Save to Favorites</strong>!</div>';
+    return;
+  }
+  grid.innerHTML = '';
+  favs.forEach(f => {
+    const card = document.createElement('div');
+    card.className = 'render-card glass';
+    card.innerHTML = `
+      <div class="rc-img-wrap"><img src="${f.dataUrl}" alt="${f.room}" /></div>
+      <div class="rc-body">
+        <div><h3>${f.room} (${f.dims})</h3><p>${f.label} · ${f.colors.length ? f.colors.join(', ') : f.mood}</p></div>
+        <div class="rc-btns">
+          <button class="rc-dl" data-dl="1">JPG</button>
+          <button class="mini-btn danger-mini" data-del="1">&times;</button>
+        </div>
+      </div>`;
+    card.querySelector('[data-dl]').addEventListener('click', () => triggerDownload(f.dataUrl, `Flat2_Fav_${f.id}.jpg`));
+    card.querySelector('[data-del]').addEventListener('click', () => {
+      saveFavs(loadFavs().filter(x => x.id !== f.id));
+      renderFavs();
+    });
+    grid.appendChild(card);
+  });
+}
+document.getElementById('btn-clear-favs').addEventListener('click', () => { saveFavs([]); renderFavs(); });
+
+// ---------- Tab 2: All 16 AI Concepts Grid ----------
+let curFilter = 'all';
+const allFilters = document.getElementById('all-filters');
+const allGrid = document.getElementById('all-grid');
+[{ key: 'all', name: 'All (16)' }, ...ROOMS].forEach(r => {
+  const b = document.createElement('button');
+  b.className = 'fp-btn' + (r.key === 'all' ? ' active' : '');
+  b.textContent = r.name;
+  b.addEventListener('click', () => {
+    curFilter = r.key;
+    allFilters.querySelectorAll('.fp-btn').forEach(x => x.classList.toggle('active', x === b));
+    renderAllGrid();
+  });
+  allFilters.appendChild(b);
+});
+
+function renderAllGrid() {
+  allGrid.innerHTML = '';
+  ALL_CONCEPTS.filter(c => curFilter === 'all' || c.roomKey === curFilter).forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'render-card glass';
+    card.innerHTML = `
+      <div class="rc-img-wrap"><img src="${c.file}" alt="${c.label}" loading="lazy" /></div>
+      <div class="rc-body">
+        <div><h3>${c.roomName} · ${c.label}</h3><p>${c.roomDims} · ${c.sub}</p></div>
+        <div class="rc-btns">
+          <button class="rc-act">Recolor</button>
+          <button class="rc-dl">JPG</button>
+        </div>
+      </div>`;
+    card.querySelector('.rc-act').addEventListener('click', () => {
+      const r = ROOMS.find(x => x.key === c.roomKey);
+      const idx = r.concepts.findIndex(x => x.id === c.id);
+      document.getElementById('tab-editor').click();
+      selectRoom(c.roomKey, Math.max(0, idx));
+    });
+    card.querySelector('.rc-dl').addEventListener('click', () => {
+      triggerDownload(c.file, `Flat2_${c.id}.jpg`);
+    });
+    allGrid.appendChild(card);
+  });
+}
+
+// Tabs
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     const t = btn.dataset.tab;
     document.querySelectorAll('.tab-btn').forEach(x => x.classList.toggle('active', x === btn));
-    document.getElementById('view-studio').classList.toggle('hidden', t !== 'studio');
-    document.getElementById('view-gallery').classList.toggle('hidden', t !== 'gallery');
-    document.getElementById('view-ideas').classList.toggle('hidden', t !== 'ideas');
-    if (t === 'studio') resizeViewport();
+    document.getElementById('view-editor').classList.toggle('hidden', t !== 'editor');
+    document.getElementById('view-all').classList.toggle('hidden', t !== 'all');
+    document.getElementById('view-favs').classList.toggle('hidden', t !== 'favs');
+    if (t === 'favs') renderFavs();
   });
 });
 
-// ---------- Tab 2: Photorealistic AI Concept Gallery + Color Grade & Download ----------
-const GRADES = {
-  none: 'none',
-  warm: 'sepia(0.18) saturate(1.12) brightness(1.02)',
-  sage: 'hue-rotate(18deg) saturate(0.76) brightness(1.03)',
-  crisp: 'contrast(1.06) brightness(1.09) saturate(0.96)',
-  moody: 'contrast(1.18) brightness(0.92) saturate(1.14)'
-};
-let curGrade = 'none';
-const rendersGrid = document.getElementById('renders-grid');
-
-const EXTRA_CONCEPT_RENDERS = [
-  {
-    file: './renders/living_sofa_concept.jpg',
-    title: 'Living Hall — Template & Ideas Concept',
-    sub: '5.30 × 3.05 m · Fluted oak, magnetic track lights, 2 fans, AC over window'
-  },
-  {
-    file: './renders/parents_arch_concept.jpg',
-    title: "Parents' Master — Template & Ideas Concept",
-    sub: '3.20 × 3.98 m · Arch stone headboard, taupe-brass wardrobe, 1 shared stool (window shown angled; exact opp. wall in 3D Live Studio)'
-  }
-];
-
-[...EXTRA_CONCEPT_RENDERS, ...RENDERS_LIST].forEach(item => {
-  const card = document.createElement('div');
-  card.className = 'render-card glass';
-  const imgSrc = item.file; // already '../renders/...'
-  const safeName = item.title.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
-  card.innerHTML = `
-    <div class="rc-img-wrap"><img src="${imgSrc}" alt="${item.title}" loading="lazy" /></div>
-    <div class="rc-body">
-      <div><h3>${item.title}</h3><p>${item.sub}</p></div>
-      <div class="rc-btns">
-        <button class="rc-dl" data-fmt="jpg">JPG</button>
-        <button class="rc-dl" data-fmt="png">PNG</button>
-      </div>
-    </div>`;
-  const imgEl = card.querySelector('img');
-  card.querySelectorAll('.rc-dl').forEach(b => {
-    b.addEventListener('click', () => {
-      const fmt = b.dataset.fmt;
-      const im = new Image();
-      im.crossOrigin = 'anonymous';
-      im.onload = () => {
-        const cv = document.createElement('canvas');
-        cv.width = im.naturalWidth;
-        cv.height = im.naturalHeight;
-        const cx = cv.getContext('2d');
-        cx.filter = GRADES[curGrade] || 'none';
-        cx.drawImage(im, 0, 0);
-        triggerDownload(
-          cv.toDataURL(fmt === 'png' ? 'image/png' : 'image/jpeg', 0.94),
-          `Flat2_${safeName}_${curGrade}.${fmt}`
-        );
-        showToast(`Downloaded Flat2_${safeName}_${curGrade}.${fmt}`);
-      };
-      im.src = imgSrc;
-    });
-  });
-  rendersGrid.appendChild(card);
-});
-
-document.querySelectorAll('.grade-bar .seg-btn').forEach(b => {
-  b.addEventListener('click', () => {
-    document.querySelectorAll('.grade-bar .seg-btn').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    curGrade = b.dataset.grade;
-    rendersGrid.querySelectorAll('img').forEach(im => { im.style.filter = GRADES[curGrade]; });
-  });
-});
-
-// ---------- Tab 3: Design Ideas Map ----------
-const ideasGrid = document.getElementById('ideas-grid');
-IDEAS_MAP.forEach(idea => {
-  const card = document.createElement('div');
-  card.className = 'idea-card glass';
-  card.innerHTML = `
-    <div class="idea-head"><span class="idea-tag">${idea.tag}</span></div>
-    <h3>${idea.title}</h3>
-    <p>${idea.desc}</p>
-    <div class="idea-swatches">${idea.swatches.map(c => `<i style="background:${c}"></i>`).join('')}<span>Exact palette swatches</span></div>
-    <div class="idea-lock">&#128274; ${idea.lock}</div>
-    <button class="secondary-btn">Apply Palette in 3D Live Studio &rarr;</button>`;
-  card.querySelector('button').addEventListener('click', () => {
-    document.getElementById('tab-studio').click();
-    applyPalette(idea.paletteIdx);
-    selectRoom(idea.room);
-  });
-  ideasGrid.appendChild(card);
-});
-
-// ---------- Resize & Render Loop ----------
-function resizeViewport() {
-  const r = stageWrap.getBoundingClientRect();
-  const w = Math.max(320, Math.round(r.width));
-  const h = Math.max(240, Math.round(r.height));
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-}
-window.addEventListener('resize', resizeViewport);
-
-function animate() {
-  requestAnimationFrame(animate);
-  controls.update();
-  renderer.render(scene, camera);
-}
-
-// Initialize
-applyTone();
-applyMarvelRgb();
-applyCurtainsInstant();
-applyFloorPaper();
-applySavedLayout(true);
-resizeViewport();
-selectRoom('living');
-
-// Support query param ?room=marvel&angle=0&tab=gallery
+// Init
+renderAllGrid();
+renderFavs();
+updateFavBadge();
 const qp = new URLSearchParams(window.location.search);
-if (qp.get('room') && TEMPLATE_ROOMS.some(r => r.key === qp.get('room'))) selectRoom(qp.get('room'));
-if (qp.get('angle')) setAngle(Number(qp.get('angle')) || 0);
-if (qp.get('tab') === 'gallery') document.getElementById('tab-gallery').click();
-if (qp.get('tab') === 'ideas') document.getElementById('tab-ideas').click();
-
-animate();
+const startRoom = qp.get('room') && ROOMS.some(r => r.key === qp.get('room')) ? qp.get('room') : 'parents';
+selectRoom(startRoom, Number(qp.get('concept')) || 0);
+if (qp.get('tab') === 'all') document.getElementById('tab-all').click();
+if (qp.get('tab') === 'favs') document.getElementById('tab-favs').click();
