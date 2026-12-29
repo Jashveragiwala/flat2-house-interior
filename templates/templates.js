@@ -32,6 +32,7 @@ const ROOMS = [
       '2 white ceiling fans · stepped track ceiling'
     ],
     concepts: [
+      { id: 'liv_arch', label: 'NEW · Marble Arch & TV North (Exact)', file: './renders/living_marble_arch_exact.jpg', sub: '100% layout-exact: TV North w/ curved marble arch & trophy tower, Sofa South, curved East window + AC above, 2 fans' },
       { id: 'liv_tpl', label: 'Fluted Oak & Track Ceiling', file: './renders/living_sofa_concept.jpg', sub: 'Layout-exact: East window + AC above, South sofa, 2 white fans, track ceiling' },
       { id: 'liv_full', label: 'Legacy Draft (Mandir Angle)', file: '../renders/04_living_hall.jpg', sub: 'Style ref only — note Mandir is shown by door here; in Flat 2 Mandir sits beside Dining' }
     ]
@@ -48,7 +49,8 @@ const ROOMS = [
       'Dark Split AC directly above curved South window'
     ],
     concepts: [
-      { id: 'mar_ne', label: 'Slate Walls & AC Over Window', file: '../renders/01_marvel_bedroom.jpg', sub: 'Well-lit steel-slate walls, curved window w/ AC above, sliding wardrobe' },
+      { id: 'mar_ne', label: 'Slate Walls & AC Over Window (Exact)', file: '../renders/01_marvel_bedroom.jpg', sub: '100% layout-exact: steel-slate walls, curved window w/ AC above, sliding wardrobe West, desk East' },
+      { id: 'mar_eyes', label: 'NEW · Iron Man Eyes & Hex Floor', file: './renders/marvel_ironman_eyes_ref.jpg', sub: 'Style concept: glowing cyan Iron Man face, hex vinyl floor, AC over window (bed shown West; exact North in Concept 1)' },
       { id: 'mar_north', label: 'North View & Avengers Ceiling', file: './renders/marvel_north_concept.jpg', sub: 'North view: wardrobe+mirror West, desk+Iron Man helmet East (AC over window shown in Concept 1)' }
     ]
   },
@@ -64,7 +66,8 @@ const ROOMS = [
       'Pierced-brass mandala chandelier overhead'
     ],
     concepts: [
-      { id: 'din_mod', label: 'Exact Dining & Mandir (West Wall)', file: '../renders/05_rajasthani_dining.jpg', sub: 'Layout-exact: sandstone jharokha, foldable table, 2 Khatlos, AC above, Mandir on right (NW GP wall)' }
+      { id: 'din_lotus', label: 'NEW · Fluted Cream & Lotus Mandir (Exact)', file: './renders/dining_mandir_lotus_exact.jpg', sub: '100% layout-exact: sandstone jharokha, foldable table, 2 sage Khatlos, AC above, carved white Mandir right' },
+      { id: 'din_mod', label: 'Classic Sandstone & Mandir (Exact)', file: '../renders/05_rajasthani_dining.jpg', sub: 'Layout-exact: sandstone jharokha, foldable table, 2 Khatlos, AC above, Mandir on right (NW GP wall)' }
     ]
   },
   {
@@ -79,7 +82,8 @@ const ROOMS = [
       'Chrome pantry pull-out + OTG/MW/Air-fryer tower'
     ],
     concepts: [
-      { id: 'kit_main', label: 'Galley East (No Chimney)', file: '../renders/06_modern_kitchen.jpg', sub: 'Fridge at far end, open Parents passage, 3-burner stove, window exhaust' }
+      { id: 'kit_sage', label: 'NEW · Matte Sage & Walnut (Exact)', file: './renders/kitchen_sage_walnut_exact.jpg', sub: '100% layout-exact: parallel dark granite, 3-burner NO chimney, fridge at far East end, exhaust fan, appliance tower' },
+      { id: 'kit_main', label: 'Champagne Galley East (Exact)', file: '../renders/06_modern_kitchen.jpg', sub: 'Fridge at far end, open Parents passage, 3-burner stove, window exhaust' }
     ]
   },
   {
@@ -94,7 +98,8 @@ const ROOMS = [
       'White Split AC directly above South window'
     ],
     concepts: [
-      { id: 'gp_main', label: 'Senior-Safe Teak & Sage', file: '../renders/03_grandparents_bedroom.jpg', sub: 'Clutter-free walkway, low rounded bed, sage wardrobe, AC over window' }
+      { id: 'gp_main', label: 'Senior-Safe Teak & Sage (Exact Bed)', file: '../renders/03_grandparents_bedroom.jpg', sub: 'Clutter-free walkway, low rounded bed North, sage wardrobe West, NO armchair (AC shown East)' },
+      { id: 'gp_winac', label: 'NEW · Sage Teak & AC Over Window', file: './renders/gp_sage_teak_windowac.jpg', sub: 'Style concept: glowing under-bed nightlight, AC over window, NO armchair (bed shown West; exact North in Concept 1)' }
     ]
   },
   {
@@ -721,7 +726,7 @@ document.getElementById('btn-clear-favs').addEventListener('click', () => { save
 let curFilter = 'all';
 const allFilters = document.getElementById('all-filters');
 const allGrid = document.getElementById('all-grid');
-[{ key: 'all', name: 'All (15)' }, ...ROOMS].forEach(r => {
+[{ key: 'all', name: 'All (20)' }, ...ROOMS].forEach(r => {
   const b = document.createElement('button');
   b.className = 'fp-btn' + (r.key === 'all' ? ' active' : '');
   b.textContent = r.name;
@@ -777,7 +782,7 @@ renderAllGrid();
 renderFavs();
 updateFavBadge();
 const qp = new URLSearchParams(window.location.search);
-const startRoom = qp.get('room') && ROOMS.some(r => r.key === qp.get('room')) ? qp.get('room') : 'parents';
+const startRoom = qp.get('room') && ROOMS.some(r => r.key === qp.get('room')) ? qp.get('room') : 'living';
 selectRoom(startRoom, Number(qp.get('concept')) || 0);
 if (qp.get('tab') === 'all') document.getElementById('tab-all').click();
 if (qp.get('tab') === 'favs') document.getElementById('tab-favs').click();
