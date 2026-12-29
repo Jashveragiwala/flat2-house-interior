@@ -3,33 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flat 2 — 3D Room Templates &amp; Color Studio</title>
-  <link rel="stylesheet" href="./styles.css?v=1" />
+  <title>Flat 2 — AI Concept Render &amp; Color Studio</title>
+  <link rel="stylesheet" href="./styles.css?v=2" />
 </head>
 <body>
   <header class="topbar glass">
     <div class="brand">
       <div class="brand-dot"></div>
       <div>
-        <h1>Flat 2 &middot; 3D Room Templates Studio</h1>
-        <p class="subtitle">Exact Flat 2 base layout locked &middot; Live wall &amp; cupboard recoloring &middot; Template downloads</p>
+        <h1>Flat 2 &middot; AI Concept Render &amp; Color Studio</h1>
+        <p class="subtitle">16 Photorealistic AI concepts locked to your room dimensions &middot; Click any wall or cupboard on the image to recolor &amp; download</p>
       </div>
     </div>
 
-    <nav class="mode-tabs" role="tablist" aria-label="Studio Mode">
-      <button class="tab-btn active" data-tab="studio" id="tab-studio">&#129482; 3D Live Studio</button>
-      <button class="tab-btn" data-tab="gallery" id="tab-gallery">&#10024; AI Concept Renders</button>
-      <button class="tab-btn" data-tab="ideas" id="tab-ideas">&#128161; Design Ideas Map</button>
+    <nav class="mode-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="editor" id="tab-editor">&#10024; AI Recolor Studio</button>
+      <button class="tab-btn" data-tab="all" id="tab-all">&#128444; All Concepts (16)</button>
+      <button class="tab-btn" data-tab="favs" id="tab-favs">&#9733; Favorites <span class="fav-cnt hidden" id="fav-cnt">0</span></button>
     </nav>
 
     <div class="top-links">
-      <a class="chip-btn link-btn" href="../3d-viewer/" title="Open interactive 360° walkthrough">&larr; 3D Walkthrough</a>
+      <a class="chip-btn" href="../3d-viewer/" title="Open interactive 3D walkthrough">&larr; 3D Model</a>
     </div>
   </header>
 
-  <!-- ==================== TAB 1: LIVE 3D TEMPLATE STUDIO ==================== -->
-  <main class="studio-shell" id="view-studio">
-    <!-- Left Rail: Rooms & Multi-Angle Template Presets -->
+  <!-- ==================== TAB 1: INTERACTIVE AI IMAGE RECOLOR STUDIO ==================== -->
+  <main class="studio-shell" id="view-editor">
+    <!-- Left Rail: Rooms & Layout Lock Specs -->
     <aside class="rail rail-left glass">
       <section class="sec">
         <h3>Select Room (Fixed Dims)</h3>
@@ -37,133 +37,170 @@
       </section>
 
       <section class="sec">
-        <div class="sec-head-row">
-          <h3>Saved Base Layout</h3>
-          <span class="saved-dot" id="saved-status">Default</span>
-        </div>
-        <label class="switch-row">
-          <input type="checkbox" id="chk-use-saved" checked />
-          <span>Use my latest saved 3D edits</span>
-        </label>
-        <p class="tiny-note">Strict room dimensions, bed directions, AC positions &amp; no-chimney kitchen stay locked.</p>
+        <h3>Strict Layout Lock</h3>
+        <ul class="lock-list" id="room-locks"></ul>
       </section>
 
       <section class="sec">
-        <h3>Camera Angle Rules</h3>
-        <ul class="lock-list" id="room-locks"></ul>
+        <h3>Quick Tip</h3>
+        <p class="tiny-note">
+          1. Pick a color on the right (Walls, Cupboards, or Furniture).<br />
+          2. <strong>Click directly on the AI image</strong> to recolor just that connected surface while keeping real shadows, reflections &amp; wood grain.<br />
+          3. Use <strong>Soft Brush</strong> for tricky corners or edges.
+        </p>
       </section>
     </aside>
 
-    <!-- Center Stage: High-Res Template Viewport + Angle Strip -->
+    <!-- Center Stage: AI Render Canvas + Tool Bar + Concept Switcher -->
     <section class="stage-col">
-      <div class="stage-wrap glass">
-        <canvas id="tpl-canvas"></canvas>
-        <div class="stage-badge" id="stage-badge">
-          <strong id="badge-room">Living Hall</strong>
-          <span id="badge-dim">5.30 &times; 3.05 m</span>
-          <span class="sep">&middot;</span>
-          <span id="badge-angle">TV &amp; Trophy Wall (North)</span>
+      <!-- On-Image Tool Strip -->
+      <div class="tool-strip glass">
+        <div class="tool-group">
+          <button class="tool-btn active" data-tool="wand" id="tool-wand" title="Click any surface on the photo to recolor only that area">&#129668; Click Surface</button>
+          <button class="tool-btn" data-tool="brush" id="tool-brush" title="Paint color softly over any wall, door, or cabinet">&#128396; Soft Brush</button>
         </div>
-        <div class="stage-hint">Drag slightly to fine-tune angle &middot; Scroll to zoom &middot; Double-click to reset view</div>
-        <div class="busy-overlay hidden" id="busy-overlay">Rendering high-res template&hellip;</div>
+        <div class="tool-group">
+          <button class="mini-btn" id="btn-compare" title="Hold to view original unedited AI render">&#128065; Hold Original</button>
+          <button class="mini-btn" id="btn-undo" title="Undo last color edit">&#8630; Undo</button>
+          <button class="mini-btn" id="btn-reset-img" title="Clear all recolor edits on this image">&#10226; Reset</button>
+        </div>
+        <div class="tool-group">
+          <button class="mini-btn accent-mini" id="btn-next-concept" title="Switch to another AI concept render for this room">&#127922; Next Concept</button>
+        </div>
       </div>
 
-      <!-- Multi-Angle Template Strip (matches 3D house templates folder!) -->
-      <div class="angle-bar glass">
-        <div class="angle-bar-head">
-          <span>Template Angles (<span id="angle-count">0</span>)</span>
-          <button class="mini-btn" id="btn-reset-angle">&#8634; Reset Angle</button>
+      <!-- Photorealistic AI Image Canvas -->
+      <div class="stage-wrap glass" id="stage-wrap">
+        <canvas id="ai-canvas"></canvas>
+        <div class="stage-badge" id="stage-badge">
+          <strong id="badge-room">Parents' Master</strong>
+          <span id="badge-dim">3.20 &times; 3.98 m</span>
+          <span class="sep">&middot;</span>
+          <span id="badge-concept">Concept 1</span>
         </div>
-        <div class="angle-strip" id="angle-strip"></div>
+        <div class="stage-hint" id="stage-hint">Pick a color &amp; click directly on any wall, wardrobe, sofa, or bed on the AI photo</div>
+        <div class="brush-cursor hidden" id="brush-cursor"></div>
+      </div>
+
+      <!-- Concept Variant Thumbnails for Active Room -->
+      <div class="concept-bar glass">
+        <div class="concept-bar-head">
+          <span>AI Concepts for <span id="cbar-room">Room</span> (<span id="cbar-count">0</span>)</span>
+          <span class="tiny-inline" id="cbar-note">Real AI renders — zero 3D screenshots</span>
+        </div>
+        <div class="concept-strip" id="concept-strip"></div>
       </div>
     </section>
 
-    <!-- Right Rail: Color Combination Studio & Exact-Format Downloads -->
+    <!-- Right Rail: Surface Colors, Strength/Tolerance, Layers & Download -->
     <aside class="rail rail-right glass">
       <section class="sec">
-        <h3>Designer Palettes</h3>
-        <p class="tiny-note">Inspired by your <em>3D house templates</em> &amp; <em>Internet Ideas</em></p>
-        <div class="palette-grid" id="palette-grid"></div>
-      </section>
-
-      <section class="sec">
-        <h3>Customize Colors (Live 3D)</h3>
-        <div class="picker-list" id="picker-list"></div>
-      </section>
-
-      <section class="sec">
-        <h3>Room Mood &amp; Finishes</h3>
-        <div class="seg-row" id="tone-row">
-          <button class="seg-btn active" data-tone="warm">Warm 3000K</button>
-          <button class="seg-btn" data-tone="neutral">Neutral 4000K</button>
-          <button class="seg-btn" data-tone="cool">Cool 6000K</button>
-        </div>
-        <div class="mini-toggles">
-          <button class="tog-chip active" id="tog-ceiling">Ceiling: ON</button>
-          <button class="tog-chip active" id="tog-floorpaper">Floor Paper</button>
-          <button class="tog-chip" id="tog-ward-open">Wardrobes: Closed</button>
-          <button class="tog-chip active" id="tog-curtains">Curtains: Open</button>
-        </div>
-        <div class="rgb-wrap hidden" id="marvel-rgb-wrap">
-          <span class="sub-lbl">Marvel RGB &amp; Iron Man Eyes</span>
-          <div class="rgb-row" id="marvel-rgb-row">
-            <button class="rgb-btn active" data-rgb="ironman" style="--c:#ef4444">Iron Man</button>
-            <button class="rgb-btn" data-rgb="cap" style="--c:#3b82f6">Cap</button>
-            <button class="rgb-btn" data-rgb="panther" style="--c:#a855f7">Panther</button>
-            <button class="rgb-btn" data-rgb="warm" style="--c:#fbbf24">Warm</button>
+        <div class="sec-head-row">
+          <h3>Active Paint Color</h3>
+          <div class="active-color-wrap">
+            <span class="pk-hex" id="active-hex">#C5D0C4</span>
+            <input type="color" id="active-color" value="#c5d0c4" aria-label="Custom Surface Color" />
           </div>
+        </div>
+
+        <div class="swatch-group">
+          <span class="sg-lbl">Walls</span>
+          <div class="swatch-row" id="sw-walls"></div>
+        </div>
+        <div class="swatch-group">
+          <span class="sg-lbl">Cupboards / Wardrobes / Kitchen</span>
+          <div class="swatch-row" id="sw-cabs"></div>
+        </div>
+        <div class="swatch-group">
+          <span class="sg-lbl">Sofa / Bed / Furniture / Curtains</span>
+          <div class="swatch-row" id="sw-furn"></div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>Tool Precision</h3>
+        <label class="slider-row">
+          <span>Match Tolerance <b id="val-tol">28</b></span>
+          <input type="range" id="rng-tol" min="8" max="68" value="28" />
+        </label>
+        <label class="slider-row">
+          <span>Color Strength <b id="val-str">72%</b></span>
+          <input type="range" id="rng-str" min="20" max="100" value="72" />
+        </label>
+        <label class="slider-row hidden" id="brush-size-row">
+          <span>Brush Size <b id="val-bsize">38px</b></span>
+          <input type="range" id="rng-bsize" min="12" max="120" value="38" />
+        </label>
+        <label class="switch-row">
+          <input type="checkbox" id="chk-preserve-lum" checked />
+          <span>Preserve shadows, lights &amp; textures</span>
+        </label>
+      </section>
+
+      <section class="sec">
+        <h3>Whole-Room Lighting / Mood</h3>
+        <div class="mood-grid" id="mood-grid">
+          <button class="mood-btn active" data-mood="none">Original</button>
+          <button class="mood-btn" data-mood="warm">Warm Oak</button>
+          <button class="mood-btn" data-mood="sage">Muted Sage</button>
+          <button class="mood-btn" data-mood="crisp">Bright White</button>
+          <button class="mood-btn" data-mood="taupe">Taupe Soft</button>
+          <button class="mood-btn" data-mood="contrast">Rich Luxury</button>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head-row">
+          <h3>Applied Color Edits (<span id="layer-count">0</span>)</h3>
+        </div>
+        <div class="layer-list" id="layer-list">
+          <div class="empty-mini">Click a surface on the image to paint your first color.</div>
         </div>
       </section>
 
       <section class="sec dl-sec">
-        <h3>Download Template Image</h3>
-        <select id="dl-format" class="dl-select" aria-label="Image Format">
-          <option value="32_jpg">1600 &times; 1069 JPG (3:2 Bedroom Template)</option>
-          <option value="169_jpg">1800 &times; 1013 JPG (16:9 Living Template)</option>
-          <option value="1080_png">1920 &times; 1080 PNG (Ultra-Sharp)</option>
+        <h3>Download &amp; Save</h3>
+        <select id="dl-format" class="dl-select" aria-label="Download Format">
+          <option value="orig_jpg">Original Full-Res JPG</option>
+          <option value="32_jpg">1600 &times; 1069 JPG (3:2 Template)</option>
+          <option value="169_jpg">1800 &times; 1013 JPG (16:9 Living)</option>
+          <option value="orig_png">Original Full-Res PNG</option>
         </select>
         <label class="switch-row">
           <input type="checkbox" id="chk-footer" checked />
-          <span>Add room dims &amp; color swatch footer</span>
+          <span>Add room dims &amp; color swatch strip</span>
         </label>
-        <button class="primary-btn" id="btn-dl-single">&#11015; Download Current View</button>
-        <button class="secondary-btn" id="btn-dl-board">&#128444; Download Multi-Angle Board (JPG)</button>
-        <button class="ghost-btn" id="btn-save-colors">&#128190; Save Colors to 3D Walkthrough</button>
+        <button class="primary-btn" id="btn-download">&#11015; Download Recolored Image</button>
+        <button class="secondary-btn" id="btn-save-fav">&#9733; Save to Favorites</button>
       </section>
     </aside>
   </main>
 
-  <!-- ==================== TAB 2: AI CONCEPT RENDERS GALLERY ==================== -->
-  <main class="page-panel hidden" id="view-gallery">
+  <!-- ==================== TAB 2: ALL 16 AI CONCEPT RENDERS ==================== -->
+  <main class="page-panel hidden" id="view-all">
     <div class="panel-intro glass">
       <div>
-        <h2>Photorealistic Concept Renders (Flat 2 Exact Layout)</h2>
-        <p>Inspect all room renders, apply quick color-grading mood filters, and download any image in <strong>JPG</strong> or <strong>PNG</strong> directly from the browser.</p>
+        <h2>All 16 Photorealistic AI Concept Renders</h2>
+        <p>Click <strong>Recolor in Studio</strong> on any render to change its wall, cupboard, or furniture colors directly on the photo, or download immediately in JPG / PNG.</p>
       </div>
-      <div class="grade-bar">
-        <span>Tone Preview:</span>
-        <button class="seg-btn active" data-grade="none">Original</button>
-        <button class="seg-btn" data-grade="warm">Warm Oak</button>
-        <button class="seg-btn" data-grade="sage">Muted Sage</button>
-        <button class="seg-btn" data-grade="crisp">Crisp Bright</button>
-        <button class="seg-btn" data-grade="moody">Rich Contrast</button>
-      </div>
+      <div class="filter-pills" id="all-filters"></div>
     </div>
-    <div class="renders-grid" id="renders-grid"></div>
+    <div class="renders-grid" id="all-grid"></div>
   </main>
 
-  <!-- ==================== TAB 3: INTERNET IDEAS DESIGN MAP ==================== -->
-  <main class="page-panel hidden" id="view-ideas">
+  <!-- ==================== TAB 3: SAVED FAVORITES ==================== -->
+  <main class="page-panel hidden" id="view-favs">
     <div class="panel-intro glass">
       <div>
-        <h2>Your Design Inspiration &rarr; Mapped to Flat 2</h2>
-        <p>Every aesthetic element from your <strong>3D house templates</strong> and <strong>Internet Ideas</strong> folders mapped directly onto Flat 2's fixed room dimensions and strict bed/appliance directions. Click <strong>Apply to 3D Studio</strong> on any card to preview that exact palette live!</p>
+        <h2>Your Saved Favorite Recolored Concepts</h2>
+        <p>Stored safely in your browser so you can compare your favorite wall &amp; cupboard combinations and download them anytime for your contractor.</p>
       </div>
+      <button class="mini-btn danger-mini" id="btn-clear-favs">Clear All</button>
     </div>
-    <div class="ideas-grid" id="ideas-grid"></div>
+    <div class="renders-grid" id="favs-grid"></div>
   </main>
 
   <div class="toast" id="toast"></div>
-  <script type="module" src="./templates.js?v=1"></script>
+  <script type="module" src="./templates.js?v=2"></script>
 </body>
 </html>
