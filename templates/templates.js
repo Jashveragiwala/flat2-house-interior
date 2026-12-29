@@ -14,10 +14,10 @@ const ROOMS = [
       'White Split AC mounted above curved South window'
     ],
     concepts: [
-      { id: 'par_arch', label: 'Arch Stone & Taupe Brass', file: './renders/parents_arch_concept.jpg', sub: 'Internet Ideas stone arch + glossy taupe wardrobe (window shown angled)' },
-      { id: 'par_desk', label: 'Open Desk & Taupe Gloss', file: './renders/parents_desk_open_concept.jpg', sub: 'Foldable walnut desk open + stone arch + emerald velvet stool' },
-      { id: 'par_emerald', label: 'Royal Emerald North View', file: './renders/parents_emerald_concept.jpg', sub: 'North view: emerald headboard, arched-brass wardrobe East, desk West (AC over window shown in Concept 4)' },
-      { id: 'par_se', label: 'SE Curved Window & AC View', file: '../renders/02_parents_master_bedroom.jpg', sub: 'Exact curved-corner South window w/ AC directly above & sheer curtains' }
+      { id: 'par_arch', label: 'Arch Stone & Taupe Brass', file: './renders/parents_arch_concept.jpg', sub: 'Internet Ideas stone arch + glossy taupe wardrobe (style ref: window angled)' },
+      { id: 'par_desk', label: 'Open Desk & Taupe Gloss', file: './renders/parents_desk_open_concept.jpg', sub: 'Foldable walnut desk open + stone arch + 1 emerald stool (style ref: window angled)' },
+      { id: 'par_emerald', label: 'Royal Emerald North View', file: './renders/parents_emerald_concept.jpg', sub: 'North view: emerald headboard, arched-brass wardrobe East, desk West (note AC shown West)' },
+      { id: 'par_se', label: 'SE Curved Window & AC View', file: '../renders/02_parents_master_bedroom.jpg', sub: 'Layout-exact: curved South window w/ AC directly above, desk West, wardrobe East, 1 stool' }
     ]
   },
   {
@@ -32,8 +32,8 @@ const ROOMS = [
       '2 white ceiling fans · stepped track ceiling'
     ],
     concepts: [
-      { id: 'liv_tpl', label: 'Fluted Oak & Track Ceiling', file: './renders/living_sofa_concept.jpg', sub: 'Exact 3D Templates finish: cream bouclé sofa, East window + AC, 2 fans' },
-      { id: 'liv_full', label: 'Full Hall, Mandir & Jhula', file: '../renders/04_living_hall.jpg', sub: 'TV North, sofa South, jaali Mandir & reversible 2-seater swing' }
+      { id: 'liv_tpl', label: 'Fluted Oak & Track Ceiling', file: './renders/living_sofa_concept.jpg', sub: 'Layout-exact: East window + AC above, South sofa, 2 white fans, track ceiling' },
+      { id: 'liv_full', label: 'Legacy Draft (Mandir Angle)', file: '../renders/04_living_hall.jpg', sub: 'Style ref only — note Mandir is shown by door here; in Flat 2 Mandir sits beside Dining' }
     ]
   },
   {
@@ -64,8 +64,7 @@ const ROOMS = [
       'Pierced-brass mandala chandelier overhead'
     ],
     concepts: [
-      { id: 'din_jha', label: 'Sandstone Jharokha & Khatlos', file: './renders/dining_jharokha_concept.jpg', sub: 'Classic Rajasthani jharokha, Pichwai art, AC above, brass chandelier' },
-      { id: 'din_mod', label: 'Modern Dining & Mandir View', file: '../renders/05_rajasthani_dining.jpg', sub: 'Foldable dining, Khatlo benches & AC beside Mandir wall' }
+      { id: 'din_mod', label: 'Exact Dining & Mandir (West Wall)', file: '../renders/05_rajasthani_dining.jpg', sub: 'Layout-exact: sandstone jharokha, foldable table, 2 Khatlos, AC above, Mandir on right (NW GP wall)' }
     ]
   },
   {
@@ -722,7 +721,7 @@ document.getElementById('btn-clear-favs').addEventListener('click', () => { save
 let curFilter = 'all';
 const allFilters = document.getElementById('all-filters');
 const allGrid = document.getElementById('all-grid');
-[{ key: 'all', name: 'All (16)' }, ...ROOMS].forEach(r => {
+[{ key: 'all', name: 'All (15)' }, ...ROOMS].forEach(r => {
   const b = document.createElement('button');
   b.className = 'fp-btn' + (r.key === 'all' ? ' active' : '');
   b.textContent = r.name;
