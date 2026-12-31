@@ -466,68 +466,205 @@ function getColorSnapshot() {
   };
 }
 
+function buildLayoutPayload() {
+  const furniture = {};
+  Object.entries(refs.furniture).forEach(([id, f]) => {
+    furniture[id] = {
+      px: Number(f.obj.position.x.toFixed(4)),
+      py: Number(f.obj.position.y.toFixed(4)),
+      pz: Number(f.obj.position.z.toFixed(4)),
+      sx: Number(f.obj.scale.x.toFixed(4)),
+      sy: Number(f.obj.scale.y.toFixed(4)),
+      sz: Number(f.obj.scale.z.toFixed(4)),
+      ry: Number(f.obj.rotation.y.toFixed(4))
+    };
+  });
+  const doors = {};
+  Object.entries(refs.doors).forEach(([k, d]) => { doors[k] = !!d.open; });
+  const storages = {};
+  Object.entries(refs.storages).forEach(([k, s]) => { storages[k] = !!s.open; });
+  const curtains = {};
+  refs.curtains.forEach(c => { curtains[c.key] = !!c.open; });
+  const savedState = {
+    daylight: state.daylight,
+    ceilingVisible: state.ceilingVisible,
+    showLabels: state.showLabels,
+    showPlanDims: state.showPlanDims,
+    wardMarvel: state.wardMarvel,
+    wardParents: state.wardParents,
+    wardGP: state.wardGP,
+    mirrorOpen: state.mirrorOpen,
+    deskOpen: state.deskOpen,
+    templeOpen: state.templeOpen,
+    showSwing: state.showSwing,
+    diningOpen: state.diningOpen,
+    swingToDining: state.swingToDining,
+    pantryOpen: state.pantryOpen,
+    allDoorsOpen: state.allDoorsOpen,
+    allStorageOpen: state.allStorageOpen,
+    fansRunning: state.fansRunning,
+    curtainsOpen: state.curtainsOpen,
+    floorPaperOn: state.floorPaperOn,
+    dryingDown: state.dryingDown,
+    houseTone: state.houseTone,
+    marvelRgb: state.marvelRgb
+  };
+  return {
+    version: 1,
+    savedAt: new Date().toISOString(),
+    furniture,
+    deleted: Array.from(deletedIds),
+    state: savedState,
+    colors: getColorSnapshot(),
+    doors,
+    storages,
+    curtains
+  };
+}
+
+// Compact diff payload for short cross-device shareable URLs (?layout=...)
+function buildCompactShareDiff() {
+  const fDiff = {};
+  Object.entries(refs.furniture).forEach(([id, f]) => {
+    const moved =
+      Math.abs(f.obj.position.x - f.basePos.x) > 0.002 ||
+      Math.abs(f.obj.position.y - f.basePos.y) > 0.002 ||
+      Math.abs(f.obj.position.z - f.basePos.z) > 0.002;
+    const scaled =
+      Math.abs(f.obj.scale.x - f.baseScale.x) > 0.002 ||
+      Math.abs(f.obj.scale.y - f.baseScale.y) > 0.002 ||
+      Math.abs(f.obj.scale.z - f.baseScale.z) > 0.002;
+    const rotated = Math.abs(f.obj.rotation.y - f.baseRotY) > 0.002;
+    if (moved || scaled || rotated) {
+      fDiff[id] = [
+        Number(f.obj.position.x.toFixed(3)),
+        Number(f.obj.position.y.toFixed(3)),
+        Number(f.obj.position.z.toFixed(3)),
+        Number(f.obj.scale.x.toFixed(3)),
+        Number(f.obj.scale.y.toFixed(3)),
+        Number(f.obj.scale.z.toFixed(3)),
+        Number(f.obj.rotation.y.toFixed(3))
+      ];
+    }
+  });
+  return {
+    v: 2,
+    t: new Date().toISOString(),
+    f: fDiff,
+    d: Array.from(deletedIds),
+    c: getColorSnapshot(),
+    s: {
+      dl: state.daylight, cl: state.ceilingVisible, lb: state.showLabels,
+      pd: state.showPlanDims, sw: state.showSwing, st: state.swingToDining,
+      cu: state.curtainsOpen, fp: state.floorPaperOn, ht: state.houseTone,
+      mr: state.marvelRgb, wm: state.wardMarvel, wp: state.wardParents,
+      wg: state.wardGP, dk: state.deskOpen, dn: state.diningOpen,
+      tm: state.templeOpen, mi: state.mirrorOpen, pa: state.pantryOpen,
+      dr: state.dryingDown, fn: state.fansRunning
+    }
+  };
+}
+
+function expandShareData(raw) {
+  if (raw && raw.v === 2) {
+    const furniture = {};
+    Object.entries(raw.f || {}).forEach(([id, arr]) => {
+      if (Array.isArray(arr) && arr.length >= 7) {
+        furniture[id] = { px: arr[0], py: arr[1], pz: arr[2], sx: arr[3], sy: arr[4], sz: arr[5], ry: arr[6] };
+      }
+    });
+    const s = raw.s || {};
+    return {
+      version: 1,
+      savedAt: raw.t || new Date().toISOString(),
+      furniture,
+      deleted: Array.isArray(raw.d) ? raw.d : [],
+      colors: raw.c || null,
+      state: {
+        daylight: s.dl ?? state.daylight,
+        ceilingVisible: s.cl ?? state.ceilingVisible,
+        showLabels: s.lb ?? state.showLabels,
+        showPlanDims: s.pd ?? state.showPlanDims,
+        showSwing: s.sw ?? state.showSwing,
+        swingToDining: s.st ?? state.swingToDining,
+        curtainsOpen: s.cu ?? state.curtainsOpen,
+        floorPaperOn: s.fp ?? state.floorPaperOn,
+        houseTone: s.ht ?? state.houseTone,
+        marvelRgb: s.mr ?? state.marvelRgb,
+        wardMarvel: s.wm ?? state.wardMarvel,
+        wardParents: s.wp ?? state.wardParents,
+        wardGP: s.wg ?? state.wardGP,
+        deskOpen: s.dk ?? state.deskOpen,
+        diningOpen: s.dn ?? state.diningOpen,
+        templeOpen: s.tm ?? state.templeOpen,
+        mirrorOpen: s.mi ?? state.mirrorOpen,
+        pantryOpen: s.pa ?? state.pantryOpen,
+        dryingDown: s.dr ?? state.dryingDown,
+        fansRunning: s.fn ?? state.fansRunning
+      }
+    };
+  }
+  return raw;
+}
+
+function bytesToBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function base64UrlToBytes(str) {
+  const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (str.length % 4)) % 4);
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function encodeShareParam(obj) {
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(obj));
+  if (typeof CompressionStream === 'function') {
+    try {
+      const cs = new CompressionStream('deflate-raw');
+      const writer = cs.writable.getWriter();
+      writer.write(jsonBytes);
+      writer.close();
+      const buf = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+      return 'z:' + bytesToBase64Url(buf);
+    } catch { /* fall back to raw base64url */ }
+  }
+  return 'r:' + bytesToBase64Url(jsonBytes);
+}
+
+async function decodeShareParam(encoded) {
+  try {
+    if (encoded.startsWith('z:') && typeof DecompressionStream === 'function') {
+      const bytes = base64UrlToBytes(encoded.slice(2));
+      const ds = new DecompressionStream('deflate-raw');
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const text = await new Response(ds.readable).text();
+      return expandShareData(JSON.parse(text));
+    }
+    const rawStr = encoded.startsWith('r:') ? encoded.slice(2) : encoded;
+    const text = new TextDecoder().decode(base64UrlToBytes(rawStr));
+    return expandShareData(JSON.parse(text));
+  } catch (err) {
+    console.warn('Could not decode share link:', err);
+    return null;
+  }
+}
+
 function saveLayout(showFeedback = false) {
   try {
-    const furniture = {};
-    Object.entries(refs.furniture).forEach(([id, f]) => {
-      furniture[id] = {
-        px: Number(f.obj.position.x.toFixed(4)),
-        py: Number(f.obj.position.y.toFixed(4)),
-        pz: Number(f.obj.position.z.toFixed(4)),
-        sx: Number(f.obj.scale.x.toFixed(4)),
-        sy: Number(f.obj.scale.y.toFixed(4)),
-        sz: Number(f.obj.scale.z.toFixed(4)),
-        ry: Number(f.obj.rotation.y.toFixed(4))
-      };
-    });
-    const doors = {};
-    Object.entries(refs.doors).forEach(([k, d]) => { doors[k] = !!d.open; });
-    const storages = {};
-    Object.entries(refs.storages).forEach(([k, s]) => { storages[k] = !!s.open; });
-    const curtains = {};
-    refs.curtains.forEach(c => { curtains[c.key] = !!c.open; });
-    const savedState = {
-      daylight: state.daylight,
-      ceilingVisible: state.ceilingVisible,
-      showLabels: state.showLabels,
-      showPlanDims: state.showPlanDims,
-      wardMarvel: state.wardMarvel,
-      wardParents: state.wardParents,
-      wardGP: state.wardGP,
-      mirrorOpen: state.mirrorOpen,
-      deskOpen: state.deskOpen,
-      templeOpen: state.templeOpen,
-      showSwing: state.showSwing,
-      diningOpen: state.diningOpen,
-      swingToDining: state.swingToDining,
-      pantryOpen: state.pantryOpen,
-      allDoorsOpen: state.allDoorsOpen,
-      allStorageOpen: state.allStorageOpen,
-      fansRunning: state.fansRunning,
-      curtainsOpen: state.curtainsOpen,
-      floorPaperOn: state.floorPaperOn,
-      dryingDown: state.dryingDown,
-      houseTone: state.houseTone,
-      marvelRgb: state.marvelRgb
-    };
-    const payload = {
-      version: 1,
-      savedAt: new Date().toISOString(),
-      furniture,
-      deleted: Array.from(deletedIds),
-      state: savedState,
-      colors: getColorSnapshot(),
-      doors,
-      storages,
-      curtains
-    };
+    const payload = buildLayoutPayload();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    archSaveStatus.textContent = `Last saved at ${ts} (persists after refresh)`;
+    archSaveStatus.textContent = `Last saved at ${ts} (this browser)`;
     if (showFeedback) {
       btnSaveLayout.classList.add('saved-ok');
       btnSaveLayout.innerHTML = '&#10003; Saved';
-      showToast('All measurements, positions, deletions & colors saved!', 2800);
+      showToast('Saved to this browser! Click Share to open on another laptop.', 3000);
       clearTimeout(btnSaveLayout._t);
       btnSaveLayout._t = setTimeout(() => {
         btnSaveLayout.classList.remove('saved-ok');
@@ -1455,12 +1592,18 @@ function animate() {
   renderPlanDimsOverlay();
 }
 
-function loadSavedLayout() {
+function applyLayoutPayload(data, sourceLabel = 'Saved layout') {
+  if (!data || typeof data !== 'object') return false;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const data = JSON.parse(raw);
-    if (!data || typeof data !== 'object') return;
+    // First reset transforms & deleted state cleanly before applying incoming layout
+    Object.values(refs.furniture).forEach(f => {
+      f.obj.scale.copy(f.baseScale);
+      f.obj.position.copy(f.basePos);
+      f.obj.rotation.y = f.baseRotY;
+      f.obj.visible = true;
+    });
+    deletedIds.clear();
+
     if (data.furniture) {
       Object.entries(data.furniture).forEach(([id, tr]) => {
         const f = refs.furniture[id];
@@ -1481,7 +1624,6 @@ function loadSavedLayout() {
     }
     if (data.state) {
       Object.assign(state, data.state);
-      // Sync UI buttons & scene modes
       ceilingGroup.visible = state.ceilingVisible;
       btnCeiling.textContent = state.ceilingVisible ? 'Ceiling: ON' : 'Ceiling: Cutaway';
       btnCeiling.classList.toggle('active', state.ceilingVisible);
@@ -1542,14 +1684,122 @@ function loadSavedLayout() {
     }
     if (data.savedAt) {
       const dt = new Date(data.savedAt);
-      archSaveStatus.textContent = `Restored layout saved ${dt.toLocaleDateString()} ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      archSaveStatus.textContent = `${sourceLabel} (${dt.toLocaleDateString()} ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
     }
     updateArchiveUI();
+    if (selectedFurnId && deletedIds.has(selectedFurnId)) clearFurnitureSelection();
+    else if (selectedFurnId) updateFurnCard();
+    applyHouseTone();
     planDirty = true;
+    return true;
   } catch (err) {
-    console.warn('Could not load saved layout:', err);
+    console.warn('Could not apply layout:', err);
+    return false;
   }
 }
+
+function loadSavedLayout() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    applyLayoutPayload(data, 'Restored local layout');
+    return data;
+  } catch (err) {
+    console.warn('Could not load saved layout:', err);
+    return null;
+  }
+}
+
+async function fetchRepoDefaultLayout(forceApply = false, localData = null) {
+  try {
+    const res = await fetch('./saved-layout.json', { cache: 'no-store' });
+    if (!res.ok) {
+      if (forceApply) showToast('No saved-layout.json uploaded to GitHub yet — export & upload one first.', 3200);
+      return;
+    }
+    const repoData = await res.json();
+    const repoTime = Date.parse(repoData.savedAt || 0) || 0;
+    const localTime = Date.parse(localData?.savedAt || 0) || 0;
+    if (forceApply || !localData || repoTime > localTime) {
+      if (applyLayoutPayload(repoData, 'Synced from GitHub')) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(repoData));
+        showToast('Synced latest layout from GitHub!', 2800);
+      }
+    }
+  } catch {
+    if (forceApply) showToast('No saved-layout.json found on GitHub yet.', 2600);
+  }
+}
+
+// Wire Cross-Device Share & Sync Modal
+const syncModal = document.getElementById('sync-modal');
+const syncUrlInput = document.getElementById('sync-url-input');
+const syncUrlMeta = document.getElementById('sync-url-meta');
+
+async function refreshShareLink() {
+  syncUrlInput.value = 'Generating compact link...';
+  syncUrlMeta.textContent = '';
+  const diff = buildCompactShareDiff();
+  const changedCount = Object.keys(diff.f).length;
+  const encoded = await encodeShareParam(diff);
+  const url = `${window.location.origin}${window.location.pathname}?layout=${encodeURIComponent(encoded)}`;
+  syncUrlInput.value = url;
+  syncUrlMeta.textContent = `Includes ${changedCount} moved/resized item${changedCount === 1 ? '' : 's'}, ${diff.d.length} archived, plus all colors & toggles (${url.length} chars).`;
+}
+
+document.getElementById('btn-share-layout').addEventListener('click', () => {
+  syncModal.classList.remove('hidden');
+  refreshShareLink();
+});
+document.getElementById('btn-close-sync').addEventListener('click', () => syncModal.classList.add('hidden'));
+syncModal.addEventListener('click', e => { if (e.target === syncModal) syncModal.classList.add('hidden'); });
+
+document.getElementById('btn-copy-share').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(syncUrlInput.value);
+    showToast('Shareable link copied! Open it on your other laptop or phone.', 3200);
+  } catch {
+    syncUrlInput.select();
+    document.execCommand('copy');
+    showToast('Shareable link selected & copied!', 2800);
+  }
+});
+
+document.getElementById('btn-export-json').addEventListener('click', () => {
+  saveLayout(false);
+  const payload = buildLayoutPayload();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'flat2-layout.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast('Downloaded flat2-layout.json', 2400);
+});
+
+document.getElementById('inp-import-json').addEventListener('change', async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = expandShareData(JSON.parse(text));
+    if (applyLayoutPayload(parsed, 'Imported file')) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      syncModal.classList.add('hidden');
+      showToast('Imported layout & saved to this browser!', 3000);
+    } else {
+      showToast('Invalid layout JSON file.');
+    }
+  } catch {
+    showToast('Could not read JSON file.');
+  }
+  e.target.value = '';
+});
+
+document.getElementById('btn-load-gh-default').addEventListener('click', () => {
+  fetchRepoDefaultLayout(true, null);
+});
 
 // Auto-save whenever any panel toggle/swatch/picker/tone/rgb button is used
 document.getElementById('control-panel').addEventListener('click', e => {
@@ -1562,10 +1812,24 @@ document.getElementById('control-panel').addEventListener('input', e => {
 applyHouseTone();
 document.getElementById('spec-list').innerHTML = ROOM_VIEWS.dollhouse.specs.map(s => `<li>${s}</li>`).join('');
 
-// Deep-link support (?view=marvel&ward=open etc.)
+// Deep-link support (?layout=..., ?view=marvel&ward=open etc.)
 const params = new URLSearchParams(window.location.search);
-if (params.get('nosave') !== '1') loadSavedLayout();
-else updateArchiveUI();
+const sharedLayoutParam = params.get('layout');
+if (sharedLayoutParam) {
+  decodeShareParam(sharedLayoutParam).then(decoded => {
+    if (decoded && applyLayoutPayload(decoded, 'Shared link layout')) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(decoded));
+      showToast('Loaded shared layout from link! Saved to this browser.', 3500);
+    } else {
+      showToast('Could not read shared layout link.', 3000);
+    }
+  });
+} else if (params.get('nosave') !== '1') {
+  const localData = loadSavedLayout();
+  fetchRepoDefaultLayout(false, localData);
+} else {
+  updateArchiveUI();
+}
 if (params.get('ward') === 'open') {
   state.wardMarvel = state.wardParents = state.wardGP = 1;
   toggleSyncers.wardMarvel(); toggleSyncers.wardParents(); toggleSyncers.wardGP();
