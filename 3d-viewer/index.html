@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flat 2 — 3D &amp; 360° Interior Model (83.71 sq.m)</title>
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <div id="canvas-wrap">
@@ -28,6 +28,7 @@
       <button class="chip-btn" id="btn-move-mode" title="Drag any furniture item across the floor to rearrange">&#9995; Move</button>
       <button class="chip-btn" id="btn-plan-dims" title="Show furniture sizes & live free-space clearances in Plan view">&#128208; Plan Dims</button>
       <button class="chip-btn" id="btn-save-layout" title="Save all measurements, positions, deletions & colors to this browser">&#128190; Save</button>
+      <button class="chip-btn" id="btn-share-layout" title="Share your exact layout link with another laptop, phone, or contractor">&#128279; Share</button>
       <button class="chip-btn" id="btn-archive" title="View & restore deleted items">&#128450; Archive <span class="badge-cnt hidden" id="archive-cnt">0</span></button>
       <button class="chip-btn" id="btn-walktour" title="Walk continuously through all rooms & toilets">&#9654; Tour</button>
       <button class="chip-btn active" id="btn-daynight" title="Toggle Daylight / Evening">
@@ -208,6 +209,46 @@
     </section>
   </aside>
 
+  <!-- Cross-Device Share & Sync Modal -->
+  <div class="modal-backdrop hidden" id="sync-modal">
+    <div class="modal glass sync-modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Share &amp; Sync Across Laptops / Phones</h2>
+          <p class="arch-sub">Regular <strong>Save</strong> stores changes only inside <em>this</em> browser. Use any option below to open the exact same layout on another device.</p>
+        </div>
+        <button class="chip-btn" id="btn-close-sync">&times; Close</button>
+      </div>
+      <div class="sync-sections">
+        <div class="sync-card">
+          <h3>1. Copy Shareable Link (Instant — Recommended)</h3>
+          <p class="sync-desc">Packs all your furniture positions, sizes, rotations, deletions &amp; colors directly inside the link. Open it on any laptop or phone and it loads automatically.</p>
+          <div class="sync-url-row">
+            <input type="text" id="sync-url-input" readonly value="Generating link..." aria-label="Shareable layout link" />
+            <button class="sync-primary" id="btn-copy-share">&#128203; Copy Link</button>
+          </div>
+          <div class="sync-meta" id="sync-url-meta"></div>
+        </div>
+
+        <div class="sync-card">
+          <h3>2. Export / Import Layout File</h3>
+          <p class="sync-desc">Download a tiny backup file (<code>flat2-layout.json</code>) to share on WhatsApp or load onto another laptop.</p>
+          <div class="sync-btn-row">
+            <button class="sync-btn" id="btn-export-json">&#11015; Export JSON</button>
+            <label class="sync-btn file-btn">&#11014; Import JSON <input type="file" id="inp-import-json" accept="application/json,.json" hidden /></label>
+            <button class="sync-btn" id="btn-load-gh-default" title="Reload saved-layout.json from GitHub if present">&#9729; Sync from GitHub</button>
+          </div>
+        </div>
+
+        <div class="sync-card sync-hint">
+          <h3>3. Update the Plain Link for Everyone</h3>
+          <p class="sync-desc">To make your current layout the default at <code>flat2-house-interior/</code> with no extra URL, click <strong>Export JSON</strong>, rename it to <code>saved-layout.json</code>, and upload it to <code>3d-viewer/</code> on GitHub (or send it in chat).</p>
+          <a class="sync-link" href="https://github.com/Jashveragiwala/flat2-house-interior/upload/main/3d-viewer" target="_blank" rel="noopener">Open GitHub Upload Folder &nearr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Archive / Deleted Items Modal -->
   <div class="modal-backdrop hidden" id="archive-modal">
     <div class="modal glass archive-modal-box">
@@ -296,6 +337,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=14"></script>
+  <script type="module" src="./app.js?v=15"></script>
 </body>
 </html>
